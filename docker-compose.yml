@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: farm
+      POSTGRES_PASSWORD: farm_password
+      POSTGRES_DB: farm
+    ports:
+      - "5432:5432"
+    volumes:
+      - farm_pg:/var/lib/postgresql/data
+
+volumes:
+  farm_pg:

@@ -1,0 +1,13 @@
+[Unit]
+Description=Check San Industry Pharm GitHub for updates every minute
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+AccuracySec=10s
+Persistent=true
+Unit=sanindustrypharm-update.service
+
+[Install]
+WantedBy=timers.target
+

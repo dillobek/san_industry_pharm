@@ -1,0 +1,23 @@
+/* Telegram mavzusiga moslashadi (tg-theme-* o'zgaruvchilari bot ichida avtomatik beriladi) */
+body { background: var(--tg-theme-secondary-bg-color, #F1F2F4); color: var(--tg-theme-text-color, #10201A); }
+.tg-app { max-width: 520px; margin: 0 auto; padding: 12px 12px 110px; display: flex; flex-direction: column; gap: 12px; }
+.tg-card { background: var(--tg-theme-bg-color, #fff); border-radius: 14px; padding: 12px 14px; }
+.tg-list > * + * { border-top: 1px solid #EEF0F1; }
+.tg-row { display: flex; gap: 12px; align-items: center; padding: 10px 0; }
+.tg-hint { color: var(--tg-theme-hint-color, #6B7680); font-size: 12px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; background: #E3E7E5; padding: 4px; border-radius: 12px; }
+.seg button { font: inherit; font-weight: 700; font-size: 14px; min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; }
+.seg button.on { background: #fff; color: var(--g900); font-weight: 800; }
+.chips { display: flex; gap: 6px; overflow-x: auto; }
+.chip { flex: none; font: inherit; font-weight: 700; font-size: 13px; padding: 8px 12px; border-radius: 999px; border: 0; background: #fff; cursor: pointer; }
+.chip.on { background: var(--g700); color: #fff; }
+.stepper { display: flex; align-items: center; background: var(--g700); border-radius: 10px; color: #fff; }
+.stepper button { width: 36px; height: 36px; border: 0; background: transparent; color: #fff; font-size: 18px; font-weight: 800; cursor: pointer; }
+.stepper span { min-width: 20px; text-align: center; font-weight: 800; }
+.thumb { width: 52px; height: 52px; flex: none; border-radius: 12px; background: repeating-linear-gradient(135deg, #E1EBE5 0 6px, #ECF2EE 6px 12px); }
+.main-btn { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 12px 22px; background: var(--tg-theme-bg-color, #fff); border-top: 1px solid #E3E6E8; }
+.main-btn button { width: 100%; max-width: 520px; display: block; margin: 0 auto; }
+.dark-card { background: var(--g900); color: #fff; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.dark-card .tg-hint { color: #C9DDD4; }
+.mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mini > div { background: var(--g600); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px; }

@@ -1,0 +1,108 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { db } from '../db/pool.js';
+import { ah, badRequest, forbidden, notFound } from '../lib/http.js';
+import { audit, normalizePhone } from '../lib/audit.js';
+import { MODULES } from '../lib/permissions.js';
+import { requirePerm } from '../middleware/auth.js';
+import { allSettings, listSecretsMeta, SECRET_REGISTRY, setSecret, setSetting } from '../services/settings.js';
+import { DEFAULT_SETTINGS } from '../db/seed.js';
+
+const r = Router();
+
+// ---------- Maxfiy kalitlar (integratsiyalar) ----------
+r.get('/secrets', requirePerm('settings', 'view'), ah(async (_req, res) => {
+  res.json({ items: await listSecretsMeta() });
+}));
+
+r.put('/secrets/:key', requirePerm('settings', 'edit'), ah(async (req, res) => {
+  const def = SECRET_REGISTRY.find((s) => s.key === req.params.key);
+  if (!def) throw notFound('Bunday kalit yo\'q');
+  if (def.system) throw forbidden('Bu kalitni tizim o\'zi boshqaradi');
+  const { value } = z.object({ value: z.string().max(4000) }).parse(req.body);
+  await setSecret(def.key, value.trim(), req.user.id);
+  // Qiymatning o'zi audit jurnaliga yozilmaydi
+  await audit(req, value ? 'secret.set' : 'secret.clear', 'secret', def.key);
+  res.json({ ok: true });
+}));
+
+// ---------- Oddiy sozlamalar ----------
+r.get('/settings', requirePerm('settings', 'view'), ah(async (_req, res) => {
+  res.json({ items: await allSettings() });
+}));
+
+r.put('/settings/:key', requirePerm('settings', 'edit'), ah(async (req, res) => {
+  if (!(req.params.key in DEFAULT_SETTINGS)) throw notFound('Bunday sozlama yo\'q');
+  const { value } = z.object({ value: z.any() }).parse(req.body);
+  if (req.params.key === 'otp.provider' && !['eskiz', 'telegram'].includes(value)) throw badRequest('Provayder: eskiz yoki telegram');
+  await setSetting(req.params.key, value);
+  await audit(req, 'setting.set', 'setting', req.params.key, { value });
+  res.json({ ok: true });
+}));
+
+// ---------- Rollar ----------
+r.get('/roles', requirePerm('settings', 'view'), ah(async (_req, res) => {
+  res.json({ modules: MODULES, items: await db.many('SELECT * FROM roles ORDER BY id') });
+}));
+
+r.put('/roles/:id', requirePerm('settings', 'edit'), ah(async (req, res) => {
+  const { permissions } = z.object({
+    permissions: z.record(z.enum(MODULES), z.enum(['edit', 'view', 'none']))
+  }).parse(req.body);
+  const role = await db.one('SELECT * FROM roles WHERE id=$1', [req.params.id]);
+  if (!role) throw notFound();
+  if (role.code === 'super_admin') throw forbidden('Super admin huquqlari o\'zgarmaydi');
+  const clean = Object.fromEntries(Object.entries(permissions).filter(([, v]) => v !== 'none'));
+  await db.query('UPDATE roles SET permissions=$2 WHERE id=$1', [role.id, clean]);
+  await audit(req, 'role.update', 'role', role.id, clean);
+  res.json({ ok: true });
+}));
+
+// ---------- Foydalanuvchilar ----------
+r.get('/users', requirePerm('users', 'view'), ah(async (req, res) => {
+  const role = req.query.role || null;
+  const items = await db.many(
+    `SELECT u.id, u.phone, u.full_name, u.is_active, u.region, u.last_login_at, u.telegram_id IS NOT NULL AS telegram_linked,
+            r.code AS role, r.name AS role_name
+     FROM users u JOIN roles r ON r.id=u.role_id
+     WHERE ($1::text IS NULL OR r.code=$1) ORDER BY u.id DESC LIMIT 500`, [role]);
+  res.json({ items });
+}));
+
+const userSchema = z.object({
+  phone: z.string(), full_name: z.string().min(2), role: z.string(), region: z.string().optional().nullable(), is_active: z.boolean().optional()
+});
+
+r.post('/users', requirePerm('users', 'edit'), ah(async (req, res) => {
+  const b = userSchema.parse(req.body);
+  const phone = normalizePhone(b.phone);
+  if (!phone) throw badRequest('Telefon noto\'g\'ri');
+  if (b.role === 'super_admin' && req.user.role_code !== 'super_admin') throw forbidden();
+  const u = await db.one(
+    `INSERT INTO users (phone, full_name, role_id, region) SELECT $1,$2,id,$4 FROM roles WHERE code=$3 RETURNING id`,
+    [phone, b.full_name, b.role, b.region || null]);
+  if (!u) throw badRequest('Rol topilmadi');
+  await audit(req, 'user.create', 'user', u.id, { role: b.role });
+  res.status(201).json({ id: u.id });
+}));
+
+r.put('/users/:id', requirePerm('users', 'edit'), ah(async (req, res) => {
+  const b = userSchema.partial().parse(req.body);
+  if (b.role === 'super_admin' && req.user.role_code !== 'super_admin') throw forbidden();
+  const roleId = b.role ? (await db.one('SELECT id FROM roles WHERE code=$1', [b.role]))?.id : null;
+  if (b.role && !roleId) throw badRequest('Rol topilmadi');
+  await db.query(
+    `UPDATE users SET full_name=COALESCE($2,full_name), role_id=COALESCE($3,role_id),
+       region=COALESCE($4,region), is_active=COALESCE($5,is_active) WHERE id=$1`,
+    [req.params.id, b.full_name ?? null, roleId, b.region ?? null, b.is_active ?? null]);
+  if (b.is_active === false) await db.query('UPDATE refresh_tokens SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL', [req.params.id]);
+  await audit(req, 'user.update', 'user', req.params.id, b);
+  res.json({ ok: true });
+}));
+
+r.get('/audit', requirePerm('settings', 'view'), ah(async (_req, res) => {
+  res.json({ items: await db.many(
+    `SELECT a.*, u.full_name FROM audit_log a LEFT JOIN users u ON u.id=a.user_id ORDER BY a.id DESC LIMIT 300`) });
+}));
+
+export default r;
