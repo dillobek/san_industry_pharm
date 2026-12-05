@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export COMPOSE_PROGRESS=plain
 
 cd /opt/san_industry_pharm
 exec 9>/run/lock/sanindustrypharm-update.lock
