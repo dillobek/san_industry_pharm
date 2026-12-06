@@ -5,7 +5,7 @@ import { seedBase } from '../db/seed.js';
 import { normalizePhone } from '../lib/audit.js';
 import { hashPassword, passwordProblem } from '../lib/crypto.js';
 import { SECRET_REGISTRY, getSecret, setSecret, setSetting } from '../services/settings.js';
-import { tgApi } from '../services/telegram.js';
+import { setupTelegram, telegramStatus } from '../services/telegramBot.js';
 
 /*
  * Server terminalidan boshqaruv buyruqlari:
@@ -13,7 +13,8 @@ import { tgApi } from '../services/telegram.js';
  *   npm run cli -- admin:password admin                                (parolni tiklash)
  *   npm run cli -- secret:set otp.eskiz.email          (qiymat ekranda ko'rinmasdan so'raladi)
  *   npm run cli -- secret:list
- *   npm run cli -- telegram:set-webhook https://api.sizning-domen.uz
+ *   npm run cli -- telegram:status
+ *   npm run cli -- telegram:setup https://web.sanindustrypharm.uz/tg/
  */
 
 function askHidden(question) {
@@ -76,17 +77,24 @@ async function run() {
       for (const s of SECRET_REGISTRY) console.log(`${(await getSecret(s.key)) ? '●' : '○'} ${s.key.padEnd(28)} ${s.label}`);
       break;
     }
-    case 'telegram:set-webhook': {
-      const base = (args[0] || '').replace(/\/$/, '');
-      if (!base.startsWith('https://')) throw new Error('https:// manzil kerak');
-      const secret = await getSecret('telegram.webhook_secret');
-      await tgApi('setWebhook', { url: `${base}/api/webhooks/telegram`, secret_token: secret || undefined, allowed_updates: ['message'] });
-      if (args[1]) await setSetting('telegram.webapp_url', args[1]);
-      console.log('✔ Webhook o\'rnatildi');
+    case 'telegram:status': {
+      console.log(JSON.stringify(await telegramStatus(), null, 2));
+      break;
+    }
+    case 'telegram:setup': {
+      // telegram:setup [webapp_url] [webhook <https://api-domen>]
+      if (args[0]) await setSetting('telegram.webapp_url', args[0]);
+      if (args[1] === 'webhook') {
+        await setSetting('telegram.mode', 'webhook');
+        await setSetting('app.public_api_url', (args[2] || '').replace(/\/$/, ''));
+      } else {
+        await setSetting('telegram.mode', 'polling');
+      }
+      console.log(JSON.stringify(await setupTelegram(), null, 2));
       break;
     }
     default:
-      console.log('Buyruqlar: admin:create <login> "<ism>" [tel] | admin:password <login> | secret:set <kalit> | secret:list | telegram:set-webhook <https://api-domen> [webapp_url]');
+      console.log('Buyruqlar: admin:create <login> "<ism>" [tel] | admin:password <login> | secret:set <kalit> | secret:list | telegram:status | telegram:setup [webapp_url] [webhook https://api-domen]');
   }
 }
 

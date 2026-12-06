@@ -8,6 +8,7 @@ import { hashPassword, passwordProblem } from '../lib/crypto.js';
 import { requirePerm } from '../middleware/auth.js';
 import { allSettings, listSecretsMeta, SECRET_REGISTRY, setSecret, setSetting } from '../services/settings.js';
 import { DEFAULT_SETTINGS } from '../db/seed.js';
+import { setupTelegram, telegramStatus } from '../services/telegramBot.js';
 
 const r = Router();
 
@@ -24,6 +25,11 @@ r.put('/secrets/:key', requirePerm('settings', 'edit'), ah(async (req, res) => {
   await setSecret(def.key, value.trim(), req.user.id);
   // Qiymatning o'zi audit jurnaliga yozilmaydi
   await audit(req, value ? 'secret.set' : 'secret.clear', 'secret', def.key);
+  // Telegram kaliti o'zgarsa botni darhol ulaymiz va natijani qaytaramiz
+  if (def.key.startsWith('telegram.') && value) {
+    const telegram = await setupTelegram().catch((e) => ({ ok: false, error: e.message }));
+    return res.json({ ok: true, telegram });
+  }
   res.json({ ok: true });
 }));
 
@@ -36,9 +42,26 @@ r.put('/settings/:key', requirePerm('settings', 'edit'), ah(async (req, res) => 
   if (!(req.params.key in DEFAULT_SETTINGS)) throw notFound('Bunday sozlama yo\'q');
   const { value } = z.object({ value: z.any() }).parse(req.body);
   if (req.params.key === 'otp.provider' && !['eskiz', 'telegram'].includes(value)) throw badRequest('Provayder: eskiz yoki telegram');
+  if (req.params.key === 'telegram.mode' && !['polling', 'webhook'].includes(value)) throw badRequest('Rejim: polling yoki webhook');
+  if (['telegram.webapp_url', 'app.public_api_url'].includes(req.params.key) && value && !/^https:\/\/[^\s]+$/.test(value)) {
+    throw badRequest('Manzil https:// bilan boshlanishi kerak');
+  }
   await setSetting(req.params.key, value);
   await audit(req, 'setting.set', 'setting', req.params.key, { value });
+  if (['telegram.mode', 'telegram.webapp_url', 'app.public_api_url'].includes(req.params.key)) {
+    const telegram = await setupTelegram().catch((e) => ({ ok: false, error: e.message }));
+    return res.json({ ok: true, telegram });
+  }
   res.json({ ok: true });
+}));
+
+// ---------- Telegram bot holati ----------
+r.get('/telegram/status', requirePerm('settings', 'view'), ah(async (_req, res) => {
+  res.json(await telegramStatus());
+}));
+
+r.post('/telegram/setup', requirePerm('settings', 'edit'), ah(async (_req, res) => {
+  res.json(await setupTelegram().catch((e) => ({ ok: false, error: e.message })));
 }));
 
 // ---------- Rollar ----------

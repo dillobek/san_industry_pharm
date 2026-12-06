@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Badge, Button, Card, Field, Input, PageHeader, Select, Spinner, Table, Tabs, dateTime, useAction, useAuth, useFetch } from '@farm/shared';
+import { Alert, Badge, Button, Card, Field, Input, PageHeader, Select, Spinner, Table, Tabs, dateTime, toast, useAction, useAuth, useFetch } from '@farm/shared';
 import { api } from '../api.js';
 
 export default function Settings() {
@@ -30,6 +30,7 @@ function Secrets() {
         Kalitlar bazada <b>AES-256-GCM</b> bilan shifrlangan holda saqlanadi va bu yerda hech qachon qayta ko'rsatilmaydi. Faqat
         o'rnatilgan-o'rnatilmaganini va barmoq izini (fingerprint) ko'rasiz. O'zgartirish uchun yangi qiymatni kiriting.
       </Alert>
+      <TelegramStatus />
       {Object.entries(groups).map(([g, items]) => (
         <Card key={g} title={g}>
           <div className="col gap12">{items.map((s) => <SecretRow key={s.key} s={s} editable={can('settings', 'edit') && !s.system} onDone={list.reload} />)}</div>
@@ -52,11 +53,44 @@ function SecretRow({ s, editable, onDone }) {
       {editable && (
         <div className="row gap8" style={{ flex: '1 1 340px' }}>
           <Input type="password" autoComplete="new-password" aria-label={s.label} placeholder={s.is_set ? 'Yangi qiymat' : 'Qiymat'} value={v} onChange={(e) => setV(e.target.value)} />
-          <Button className="btn-sm" disabled={busy || !v} onClick={() => run(async () => { await api.put(`/admin/secrets/${s.key}`, { value: v }); setV(''); onDone(); }, 'Shifrlab saqlandi')}>Saqlash</Button>
+          <Button className="btn-sm" disabled={busy || !v} onClick={() => run(async () => {
+            const r = await api.put(`/admin/secrets/${s.key}`, { value: v });
+            setV(''); onDone();
+            if (r.telegram) toast(r.telegram.ok ? `Bot ulandi: @${r.telegram.bot?.username}` : `Bot: ${r.telegram.error || r.telegram.problems?.join('; ')}`, r.telegram.ok ? 'ok' : 'bad');
+            window.dispatchEvent(new Event('tg-status'));
+          }, 'Shifrlab saqlandi')}>Saqlash</Button>
           {s.is_set && <Button className="btn-sm" variant="danger" disabled={busy} onClick={() => window.confirm('Kalit o\'chirilsinmi?') && run(async () => { await api.put(`/admin/secrets/${s.key}`, { value: '' }); onDone(); }, 'O\'chirildi')}>O'chirish</Button>}
         </div>
       )}
     </div>
+  );
+}
+
+function TelegramStatus() {
+  const { can } = useAuth();
+  const st = useFetch(() => api.get('/admin/telegram/status'));
+  const [run, busy] = useAction();
+  useEffect(() => { const h = () => st.reload(); window.addEventListener('tg-status', h); return () => window.removeEventListener('tg-status', h); }, [st.reload]); // eslint-disable-line
+  const d = st.data;
+  return (
+    <Card title="Telegram bot holati" actions={can('settings', 'edit') && (
+      <Button className="btn-sm" disabled={busy} onClick={() => run(async () => {
+        const r = await api.post('/admin/telegram/setup');
+        st.reload();
+        if (!r.ok && r.error) throw new Error(r.error);
+      }, 'Bot qayta ulandi')}>Ulash / tekshirish</Button>)}>
+      {st.loading && !d ? <Spinner /> : !d ? null : d.error && !d.bot ? <Alert tone="warn">{d.error}</Alert> : (
+        <div className="col gap8">
+          <div className="row gap12 wrap">
+            <Badge tone={d.ok ? 'ok' : 'warn'}>{d.ok ? 'ISHLAYAPTI' : 'DIQQAT'}</Badge>
+            <span><b>@{d.bot?.username}</b> · rejim: <b>{d.mode === 'polling' ? 'polling (server o\'zi so\'raydi)' : 'webhook'}</b></span>
+            {d.polling?.last_update_at && <span className="small muted">oxirgi xabar: {dateTime(d.polling.last_update_at)}</span>}
+          </div>
+          {d.mode === 'webhook' && <span className="small muted">Webhook: {d.webhook?.url || 'o\'rnatilmagan'}</span>}
+          {(d.problems || []).map((p) => <Alert key={p} tone="warn">{p}</Alert>)}
+        </div>
+      )}
+    </Card>
   );
 }
 
@@ -69,7 +103,9 @@ const SETTING_META = {
   'otp.message_template': { label: 'SMS matni ({code} — kod o\'rni; Eskiz\'da tasdiqlangan shablon bilan bir xil bo\'lsin)' },
   'auth.access_ttl_minutes': { label: 'Access token muddati (daqiqa)', number: true },
   'auth.refresh_ttl_days': { label: 'Sessiya muddati (kun)', number: true },
-  'telegram.webapp_url': { label: 'Telegram WebApp manzili (https://...)' },
+  'telegram.mode': { label: 'Telegram bot rejimi', options: [{ value: 'polling', label: 'Polling — server o\'zi so\'raydi (tavsiya, HTTPS shart emas)' }, { value: 'webhook', label: 'Webhook — Telegram API manziliga yuboradi (HTTPS kerak)' }] },
+  'telegram.webapp_url': { label: 'Telegram WebApp manzili (masalan https://web.sanindustrypharm.uz/tg/)' },
+  'app.public_api_url': { label: 'API manzili — faqat webhook uchun (masalan https://api.sanindustrypharm.uz)' },
   'orders.delivery_fee_piece': { label: 'Donalab buyurtma yetkazish narxi', number: true },
   'orders.delivery_fee_block': { label: 'Ulgurji buyurtma yetkazish narxi', number: true },
   'orders.free_delivery_blocks': { label: 'Bepul yetkazish (blokdan boshlab)', number: true }
@@ -95,7 +131,10 @@ function General() {
                   : <Input disabled={!edit} type={m.number ? 'number' : 'text'} value={vals[k] ?? ''} onChange={(e) => setVals({ ...vals, [k]: m.number ? Number(e.target.value) : e.target.value })} />}
               </Field>
             </div>
-            {edit && <Button className="btn-sm" variant="ghost" disabled={busy} onClick={() => run(() => api.put(`/admin/settings/${k}`, { value: vals[k] }), 'Saqlandi')}>Saqlash</Button>}
+            {edit && <Button className="btn-sm" variant="ghost" disabled={busy} onClick={() => run(async () => {
+              const r = await api.put(`/admin/settings/${k}`, { value: vals[k] });
+              if (r.telegram && !r.telegram.ok) toast(`Bot: ${r.telegram.error || r.telegram.problems?.join('; ')}`, 'bad');
+            }, 'Saqlandi')}>Saqlash</Button>}
           </div>
         ))}
       </div>

@@ -11,6 +11,8 @@ export const DEFAULT_SETTINGS = {
   'otp.message_template': 'San Industry Pharm: tasdiqlash kodi {code}. Hech kimga bermang.',
   'auth.access_ttl_minutes': 15,
   'auth.refresh_ttl_days': 30,
+  'app.public_api_url': '',
+  'telegram.mode': 'polling',
   'telegram.webapp_url': '',
   'orders.delivery_fee_piece': 15000,
   'orders.delivery_fee_block': 30000,

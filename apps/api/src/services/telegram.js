@@ -5,7 +5,9 @@ import { safeEqual } from '../lib/crypto.js';
 export async function tgApi(method, payload) {
   const token = await getSecret('telegram.bot_token');
   if (!token) throw new Error('Telegram bot token kiritilmagan');
-  const r = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+  // TELEGRAM_API_BASE — o'z Bot API serveringiz bo'lsa (ixtiyoriy)
+  const base = process.env.TELEGRAM_API_BASE || 'https://api.telegram.org';
+  const r = await fetch(`${base}/bot${token}/${method}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)

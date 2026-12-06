@@ -179,3 +179,18 @@ SPA bo'lgani uchun har birida `try_files $uri /index.html` kerak. HTTPS (SSL) ma
 - **Instagram/Facebook'ga javob:** CRM'dan Telegram'ga javob yuboriladi. Instagram/Facebook'ga javob uchun Meta Send API ulanishi kerak.
 - **PDF hisobotlar va partiya pasporti:** hozircha CSV ko'rinishida chiqadi.
 - **Mobil ilova (React Native/Flutter):** shu API'dan foydalanadi (`/api/auth/otp/*`, `/api/shop/*`, `/api/agent/*`). Ekranlari dizaynda tayyor.
+
+## Asosiy sayt (landing) — apps/site
+
+`sanindustrypharm.uz` — katalog, savat (dona/blok), SMS-OTP bilan buyurtma, Click/Payme to'lov, aloqa formasi (CRM'ga lead bo'lib tushadi, UTM bilan).
+
+- Lokal: `npm run dev:site` → http://localhost:5176
+- Rasmlar: `apps/site/public/images/` ga `hero.jpg`, `factory.jpg`, `cert-1.jpg`, `cert-2.jpg`, `cert-3.jpg` qo'ying (bo'lmasa naqshli joy ko'rinadi). Mahsulot rasmlari ERP → Mahsulotlar → rasm URL orqali.
+
+## Telegram bot
+
+Token ERP → Sozlamalar → Integratsiyalar → `telegram.bot_token` ga kiritiladi. Saqlangan zahoti bot ulanadi (getMe, menyu tugmasi, /start).
+Standart rejim — **polling** (webhook/domen shart emas). "Telegram bot" kartasida holat va xatolar ko'rinadi.
+WebApp tugmasi uchun: Sozlamalar → OTP va umumiy → Telegram WebApp manzili = `https://web.sanindustrypharm.uz/tg/`.
+Webhook kerak bo'lsa: rejim = webhook va API ochiq manzili = `https://api.sanindustrypharm.uz`.
+CLI: `node apps/api/src/cli/index.js telegram:status`

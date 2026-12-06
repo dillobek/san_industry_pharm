@@ -4,50 +4,21 @@ import crypto from 'node:crypto';
 import { db } from '../db/pool.js';
 import { safeEqual } from '../lib/crypto.js';
 import { normalizePhone } from '../lib/audit.js';
-import { getSecret, getSetting } from '../services/settings.js';
-import { sendTelegramMessage } from '../services/telegram.js';
+import { handleUpdate, telegramMode, upsertConversation } from '../services/telegramBot.js';
+import { getSecret } from '../services/settings.js';
 
 const r = Router();
 
-async function upsertConversation(channel, externalId, title, text, extId) {
-  const c = await db.one(
-    `INSERT INTO conversations (channel, external_id, title, unread, last_message_at) VALUES ($1,$2,$3,1,now())
-     ON CONFLICT (channel, external_id) DO UPDATE SET unread = conversations.unread + 1, last_message_at = now(),
-       title = COALESCE(EXCLUDED.title, conversations.title)
-     RETURNING id, lead_id`, [channel, String(externalId), title]);
-  await db.query(`INSERT INTO messages (conversation_id, direction, text, external_id) VALUES ($1,'in',$2,$3)`, [c.id, text, extId ? String(extId) : null]);
-  // Yangi suhbat — avtomatik lid
-  if (!c.lead_id) {
-    const lead = await db.one(`INSERT INTO leads (source, name, message) VALUES ($1,$2,$3) RETURNING id`,
-      [channel === 'site' ? 'site' : channel, title, text.slice(0, 500)]);
-    await db.query('UPDATE conversations SET lead_id=$2 WHERE id=$1', [c.id, lead.id]);
-  }
-  return c;
-}
-
 // =====================================================================
 //  Telegram bot webhook: https://<domen>/api/webhooks/telegram
-//  O'rnatish: npm run cli -- telegram:set-webhook https://<domen>
+//  Faqat "webhook" rejimida ishlatiladi; standart rejim — polling (services/telegramBot.js)
 // =====================================================================
 r.post('/telegram', express.json(), async (req, res) => {
   try {
     const secret = await getSecret('telegram.webhook_secret');
     if (secret && !safeEqual(req.headers['x-telegram-bot-api-secret-token'] || '', secret)) return res.sendStatus(401);
-    const msg = req.body?.message;
-    if (msg?.chat?.type === 'private') {
-      const name = [msg.from.first_name, msg.from.last_name].filter(Boolean).join(' ') || msg.from.username;
-      if (msg.text === '/start') {
-        const webappUrl = await getSetting('telegram.webapp_url', null);
-        await sendTelegramMessage(msg.chat.id,
-          `Assalomu alaykum! <b>${await getSetting('company.name', 'San Industry Pharm')}</b> botiga xush kelibsiz.\nBuyurtma berish uchun quyidagi tugmani bosing.`,
-          webappUrl ? { reply_markup: { inline_keyboard: [[{ text: 'Katalogni ochish', web_app: { url: webappUrl } }]] } } : {});
-      } else if (msg.contact?.phone_number && msg.contact.user_id === msg.from.id) {
-        const phone = normalizePhone(msg.contact.phone_number);
-        await upsertConversation('telegram', msg.chat.id, name, `Kontakt yubordi: ${phone}`, msg.message_id);
-      } else if (msg.text) {
-        await upsertConversation('telegram', msg.chat.id, name, msg.text, msg.message_id);
-      }
-    }
+    if ((await telegramMode()) !== 'webhook') return res.json({ ok: true });
+    await handleUpdate(req.body);
     res.json({ ok: true });
   } catch (e) {
     console.error('telegram webhook', e.message);

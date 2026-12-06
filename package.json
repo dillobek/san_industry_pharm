@@ -2,7 +2,7 @@
   "name": "farm-project",
   "private": true,
   "version": "1.0.0",
-  "description": "San Industry Pharm — ERP, CRM, Telegram WebApp va API",
+  "description": "San Industry Pharm \u2014 ERP, CRM, Telegram WebApp va API",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -15,8 +15,9 @@
     "migrate": "npm run migrate -w @farm/api",
     "seed": "npm run seed -w @farm/api --",
     "cli": "npm run cli -w @farm/api --",
-    "build": "npm run build -w @farm/erp && npm run build -w @farm/crm && npm run build -w @farm/webapp",
-    "start": "npm run start -w @farm/api"
+    "build": "npm run build -w @farm/erp && npm run build -w @farm/crm && npm run build -w @farm/webapp && npm run build -w @farm/site",
+    "start": "npm run start -w @farm/api",
+    "dev:site": "npm run dev -w @farm/site"
   },
   "engines": {
     "node": ">=20"
