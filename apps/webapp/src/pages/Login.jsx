@@ -1,49 +1,58 @@
 import React, { useState } from 'react';
-import { Button, Field, Input } from '@farm/shared';
+import { Button } from '@farm/shared';
 import { api, tg } from '../api.js';
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 /**
- * Telegram ichida: initData + telefon + OTP => Telegram akkaunt telefon raqamga bog'lanadi.
- * Brauzerda (test uchun): oddiy telefon + OTP.
+ * Kirish SMS'siz: foydalanuvchi "Raqamni ulashish" tugmasini bosadi, Telegram raqamni o'zi tasdiqlaydi.
+ * 1) Telegram imzolagan javob bo'lsa — /webapp/contact orqali darhol kiramiz.
+ * 2) Eski Telegram ilovalarida imzo kelmasa — kontakt botga boradi, bot raqamni bog'laydi,
+ *    biz esa /webapp/auth ni bir necha soniya qayta tekshiramiz.
  */
 export default function Login() {
-  const [phone, setPhone] = useState('+998 ');
-  const [code, setCode] = useState('');
-  const [step, setStep] = useState('phone');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const inTelegram = !!tg?.initData;
 
-  const send = async (e) => {
-    e.preventDefault(); setErr(''); setBusy(true);
-    try {
-      if (inTelegram) await api.post('/webapp/otp/request', { initData: tg.initData, phone });
-      else await api.post('/auth/otp/request', { phone, app: 'app' });
-      setStep('code');
-    } catch (x) { setErr(x.message); } finally { setBusy(false); }
+  const waitForBot = async () => {
+    for (let i = 0; i < 15; i++) {
+      await sleep(1500);
+      const r = await api.post('/webapp/auth', { initData: tg.initData }).catch(() => null);
+      if (r?.access_token) return api.setSession(r);
+    }
+    throw new Error('Raqam tasdiqlanmadi. Qaytadan urinib ko\'ring.');
   };
-  const verify = async (e) => {
-    e.preventDefault(); setErr(''); setBusy(true);
-    try {
-      const r = inTelegram
-        ? await api.post('/webapp/otp/verify', { initData: tg.initData, phone, code })
-        : await api.post('/auth/otp/verify', { phone, code, app: 'app' });
-      api.setSession(r);
-    } catch (x) { setErr(x.message); } finally { setBusy(false); }
+
+  const share = () => {
+    setErr('');
+    if (!tg.requestContact) { setErr('Telegram ilovangizni yangilang'); return; }
+    tg.requestContact(async (shared, event) => {
+      if (!shared) { setErr('Davom etish uchun raqamni ulashing'); return; }
+      setBusy(true);
+      try {
+        const raw = event?.response;
+        if (raw) api.setSession(await api.post('/webapp/contact', { initData: tg.initData, contact: raw }));
+        else await waitForBot();
+      } catch (x) { setErr(x.message); } finally { setBusy(false); }
+    });
   };
 
   return (
     <div className="tg-app">
-      <form className="tg-card col gap12" onSubmit={step === 'phone' ? send : verify}>
+      <div className="tg-card col gap12">
         <div className="row gap12"><span className="logo-mark" style={{ background: 'var(--g700)', color: '#fff' }}>SP</span>
-          <div><b>San Industry Pharm</b><div className="tg-hint">Telefon raqamingizni tasdiqlang</div></div></div>
-        {step === 'phone'
-          ? <Field label="Telefon raqam"><Input inputMode="tel" autoFocus value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
-          : <Field label={`SMS kod (${phone})`}><Input inputMode="numeric" autoFocus maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /></Field>}
-        {err && <div className="alert alert-bad">{err}</div>}
-        <Button disabled={busy} type="submit">{step === 'phone' ? 'Kod olish' : 'Tasdiqlash'}</Button>
-        {step === 'code' && <button type="button" className="link small" onClick={() => setStep('phone')}>Raqamni o'zgartirish</button>}
-      </form>
+          <div><b>San Industry Pharm</b><div className="tg-hint">Buyurtma berish uchun raqamingizni ulashing</div></div></div>
+        {inTelegram ? (
+          <>
+            <p className="small" style={{ margin: 0 }}>Raqamingizni Telegram o'zi tasdiqlaydi — SMS kod kerak emas.</p>
+            {err && <div className="alert alert-bad">{err}</div>}
+            <Button disabled={busy} onClick={share}>{busy ? 'Tekshirilmoqda…' : 'Raqamni ulashish'}</Button>
+          </>
+        ) : (
+          <div className="alert alert-bad">Bu sahifa Telegram bot ichida ochiladi. Botga kirib "Katalog" tugmasini bosing.</div>
+        )}
+      </div>
     </div>
   );
 }

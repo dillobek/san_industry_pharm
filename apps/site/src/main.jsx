@@ -306,9 +306,8 @@ function ProductModal({ p, onClose, onAdd }) {
 }
 
 function Cart({ products, c, onClose }) {
-  const [step, setStep] = useState('cart'); // cart → details → otp → done
+  const [step, setStep] = useState('cart'); // cart → details → done
   const [f, setF] = useState({ contact_name: '', phone: '+998 ', address: '', comment: '', payment_method: 'click' });
-  const [code, setCode] = useState('');
   const [state, setState] = useState({ busy: false, err: '', order: null });
   const byId = Object.fromEntries(products.map((p) => [p.id, p]));
   const lines = useMemo(() => Object.entries(c.cart.items).filter(([id]) => byId[id]).map(([id, qty]) => ({ p: byId[id], qty, ...linePrice(byId[id], c.cart.mode, qty) })), [c.cart, products]); // eslint-disable-line
@@ -317,8 +316,9 @@ function Cart({ products, c, onClose }) {
   useEffect(() => { const h = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h); }, [onClose]);
 
   const placeOrder = async () => {
-    const r = await api.post('/shop/orders', {
-      mode: c.cart.mode, channel: 'site', payment_method: f.payment_method, contact_name: f.contact_name, address: f.address, comment: f.comment || undefined,
+    // SMS tasdiqsiz: menejer qo'ng'iroq qilib tasdiqlaydi
+    const r = await api.post('/public/orders', {
+      mode: c.cart.mode, payment_method: f.payment_method, contact_name: f.contact_name, phone: f.phone, address: f.address, comment: f.comment || undefined,
       items: lines.map((l) => ({ product_id: l.p.id, qty: l.qty })), return_url: `${window.location.origin}/?paid=1`
     });
     c.clear();
@@ -332,22 +332,7 @@ function Cart({ products, c, onClose }) {
     try { await fn(); setState((s) => ({ ...s, busy: false })); } catch (x) { setState((s) => ({ ...s, busy: false, err: x.message })); }
   };
 
-  const submitDetails = (e) => {
-    e.preventDefault();
-    run(async () => {
-      // Sessiya bo'lsa to'g'ridan-to'g'ri buyurtma, aks holda telefonni OTP bilan tasdiqlaymiz
-      if (await api.refresh()) return placeOrder();
-      await api.post('/auth/otp/request', { phone: f.phone });
-      setStep('otp');
-    });
-  };
-  const submitOtp = (e) => {
-    e.preventDefault();
-    run(async () => {
-      api.setSession(await api.post('/auth/otp/verify', { phone: f.phone, code, full_name: f.contact_name }));
-      await placeOrder();
-    });
-  };
+  const submitDetails = (e) => { e.preventDefault(); run(placeOrder); };
 
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -408,19 +393,6 @@ function Cart({ products, c, onClose }) {
           </form>
         )}
 
-        {step === 'otp' && (
-          <form onSubmit={submitOtp} style={{ display: 'contents' }}>
-            <div className="drawer-body">
-              <p>Telefon raqamingizni tasdiqlang: <b>{f.phone}</b> ga SMS kod yuborildi.</p>
-              <label className="field">SMS kod<input className="input" autoFocus required inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /></label>
-              {state.err && <div className="alert alert-bad">{state.err}</div>}
-            </div>
-            <div className="drawer-foot">
-              <button className="btn btn-primary" disabled={state.busy || code.length < 4}>Tasdiqlash va buyurtma berish</button>
-              <button type="button" className="btn btn-outline" onClick={() => setStep('details')}>Raqamni o'zgartirish</button>
-            </div>
-          </form>
-        )}
       </aside>
     </div>
   );

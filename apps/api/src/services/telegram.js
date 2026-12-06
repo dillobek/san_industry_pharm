@@ -24,10 +24,11 @@ export const sendTelegramMessage = (chatId, text, extra = {}) =>
  * Telegram WebApp initData imzosini tekshirish
  * https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app
  */
-export async function verifyInitData(initData, maxAgeSec = 24 * 3600) {
+/** Telegram imzolagan satr (initData yoki requestContact javobi) — to'g'ri bo'lsa parametrlar, aks holda null */
+export async function verifyTelegramSigned(raw, maxAgeSec = 24 * 3600) {
   const token = await getSecret('telegram.bot_token');
   if (!token) throw new Error('Telegram bot token kiritilmagan');
-  const params = new URLSearchParams(initData);
+  const params = new URLSearchParams(raw);
   const hash = params.get('hash');
   if (!hash) return null;
   params.delete('hash');
@@ -37,6 +38,10 @@ export async function verifyInitData(initData, maxAgeSec = 24 * 3600) {
   if (!safeEqual(calc, hash)) return null;
   const authDate = Number(params.get('auth_date'));
   if (!authDate || Date.now() / 1000 - authDate > maxAgeSec) return null;
-  const user = JSON.parse(params.get('user') || 'null');
-  return user;
+  return params;
+}
+
+export async function verifyInitData(initData, maxAgeSec) {
+  const params = await verifyTelegramSigned(initData, maxAgeSec);
+  return params ? JSON.parse(params.get('user') || 'null') : null;
 }

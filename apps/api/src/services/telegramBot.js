@@ -2,6 +2,7 @@ import { db } from '../db/pool.js';
 import { normalizePhone } from '../lib/audit.js';
 import { getSecret, getSetting } from './settings.js';
 import { sendTelegramMessage, tgApi } from './telegram.js';
+import { linkTelegramPhone } from './telegramLink.js';
 
 /*
  * Telegram bot ikki rejimda ishlaydi (ERP → Sozlamalar → OTP va umumiy → "Telegram bot rejimi"):
@@ -52,7 +53,12 @@ export async function handleUpdate(update) {
     return;
   }
   if (msg.contact?.phone_number && msg.contact.user_id === msg.from.id) {
-    await upsertConversation('telegram', msg.chat.id, name, `Kontakt yubordi: ${normalizePhone(msg.contact.phone_number) || msg.contact.phone_number}`, msg.message_id);
+    const phone = normalizePhone(msg.contact.phone_number);
+    await upsertConversation('telegram', msg.chat.id, name, `Kontakt yubordi: ${phone || msg.contact.phone_number}`, msg.message_id);
+    if (phone) {
+      await linkTelegramPhone(msg.from, phone);
+      await sendTelegramMessage(msg.chat.id, 'Raqamingiz tasdiqlandi ✅', { ...(await webappKeyboard()) });
+    }
     return;
   }
   const text = msg.text || msg.caption;

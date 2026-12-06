@@ -44,6 +44,31 @@ publicRouter.post('/leads', rateLimit({ windowMs: 60_000, limit: 5 }), ah(async 
   res.status(201).json({ ok: true });
 }));
 
+/**
+ * Saytdan buyurtma — SMS tasdiqsiz (SMS faqat mobil ilova uchun). Akkauntga bog'lanmaydi:
+ * ism, telefon va manzil buyurtmaning o'zida saqlanadi, menejer qo'ng'iroq qilib tasdiqlaydi.
+ */
+publicRouter.post('/orders', rateLimit({ windowMs: 10 * 60_000, limit: 5 }), ah(async (req, res) => {
+  const b = z.object({
+    mode: z.enum(['piece', 'block']),
+    items: z.array(z.object({ product_id: z.number().int(), qty: z.number().int().positive().max(10000) })).min(1).max(50),
+    payment_method: z.enum(['cash', 'click', 'payme', 'bank']),
+    contact_name: z.string().trim().min(2).max(120), phone: z.string(), address: z.string().trim().min(3).max(300),
+    comment: z.string().max(1000).optional()
+  }).parse(req.body);
+  const phone = normalizePhone(b.phone);
+  if (!phone) throw badRequest('Telefon noto\'g\'ri');
+  const order = await tx((t) => createOrder(t, {
+    mode: b.mode, items: b.items, payment_method: b.payment_method, channel: 'site',
+    contact_name: b.contact_name, contact_phone: phone, address: b.address, comment: b.comment
+  }, null));
+  let pay_url = null;
+  if (['click', 'payme'].includes(b.payment_method)) {
+    try { pay_url = await paymentLink(order, b.payment_method, req.body.return_url); } catch (e) { pay_url = null; console.error(e.message); }
+  }
+  res.status(201).json({ order: { id: order.id, number: order.number, total: order.total, status: order.status }, pay_url });
+}));
+
 // ---------- Avtorizatsiyalangan mijoz ----------
 export const shopRouter = Router();
 shopRouter.use(requireAuth);

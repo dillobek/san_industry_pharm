@@ -79,10 +79,12 @@ Boshqa xodimlarga login va parolni **ERP → Foydalanuvchilar** bo'limida berasi
 - Admin xodimning parolini o'zgartirsa ham, o'sha xodimning barcha sessiyalari yopiladi.
 - Panelga faqat xodim rollari kira oladi. Agent, haydovchi va mijoz panelga kira olmaydi.
 
-**Mobil ilova, sayt va Telegram: telefon + OTP.**
+**SMS-OTP faqat mobil ilova uchun.** Sayt va Telegram SMS ishlatmaydi.
 - **Mobil ilova / sayt:** yangi raqam avtomatik "Mijoz" bo'lib ro'yxatdan o'tadi.
-- **Telegram WebApp:** `initData` imzosi bot tokeni bilan tekshiriladi. Birinchi marta kirganda telefon + OTP so'raladi va Telegram akkaunt shu raqamga bog'lanadi.
-- Cheklovlar: kod 120 soniya amal qiladi, 5 ta urinish beriladi, qayta yuborish 60 soniyadan keyin, bir raqamga soatiga 5 ta SMS. Hammasini **Sozlamalar → OTP** bo'limida o'zgartirish mumkin.
+- **Telegram WebApp:** `initData` imzosi bot tokeni bilan tekshiriladi. Birinchi marta kirganda "Raqamni ulashish" tugmasi chiqadi: raqamni Telegram o'zi tasdiqlaydi (imzolangan kontakt), Telegram akkaunt shu raqamga bog'lanadi. SMS yuborilmaydi.
+- **Sayt:** buyurtma SMS tasdiqsiz qabul qilinadi (`POST /api/public/orders`), menejer qo'ng'iroq qilib tasdiqlaydi.
+- **Mobil ilova:** telefon + SMS-OTP (`/api/auth/otp/*`).
+- OTP cheklovlari (ilova): kod 120 soniya amal qiladi, 5 ta urinish beriladi, qayta yuborish 60 soniyadan keyin, bir raqamga soatiga 5 ta SMS. Hammasini **Sozlamalar → OTP** bo'limida o'zgartirish mumkin.
 - Yuborish usuli: **Eskiz.uz SMS** yoki **Telegram bot** (raqam botga bog'langan bo'lsa).
 - Access token 15 daqiqa amal qiladi, refresh token 30 kun. Refresh token har ishlatilganda yangisiga almashtiriladi (rotatsiya). Foydalanuvchi bloklansa, uning barcha sessiyalari yopiladi.
 
@@ -186,7 +188,7 @@ SPA bo'lgani uchun har birida `try_files $uri /index.html` kerak. HTTPS (SSL) ma
 
 ## Asosiy sayt (landing) — apps/site
 
-`sanindustrypharm.uz` — katalog, savat (dona/blok), SMS-OTP bilan buyurtma, Click/Payme to'lov, aloqa formasi (CRM'ga lead bo'lib tushadi, UTM bilan).
+`sanindustrypharm.uz` — katalog, savat (dona/blok), SMS'siz buyurtma (menejer qo'ng'iroq qilib tasdiqlaydi), Click/Payme to'lov, aloqa formasi (CRM'ga lead bo'lib tushadi, UTM bilan).
 
 - Lokal: `npm run dev:site` → http://localhost:5176
 - Rasmlar: `apps/site/public/images/` ga `hero.jpg`, `factory.jpg`, `cert-1.jpg`, `cert-2.jpg`, `cert-3.jpg` qo'ying (bo'lmasa naqshli joy ko'rinadi). Mahsulot rasmlari ERP → Mahsulotlar → rasm URL orqali.
