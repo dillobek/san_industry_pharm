@@ -1,3 +1,4 @@
+import { sendTelegramMessage } from '../services/telegram.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { db } from '../db/pool.js';
@@ -145,6 +146,12 @@ r.put('/users/:id', requirePerm('users', 'edit'), ah(async (req, res) => {
        locked_until=CASE WHEN $7::text IS NOT NULL THEN NULL ELSE locked_until END WHERE id=$1`,
     [req.params.id, b.full_name ?? null, roleId, b.region ?? null, b.is_active ?? null, b.username || null, b.password ? hashPassword(b.password) : null]);
   if (b.is_active === false || b.password) await db.query('UPDATE refresh_tokens SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL', [req.params.id]);
+  // WebApp'dan "Agent bo'lish" arizasi bergan mijoz agent qilinsa — ariza tasdiqlanadi va Telegram'ga xabar boradi
+  if (b.role === 'agent' && target.code !== 'agent') {
+    const done = await db.many(`UPDATE agent_applications SET status='approved' WHERE user_id=$1 AND status='pending' RETURNING id`, [req.params.id]);
+    const u = await db.one('SELECT telegram_id FROM users WHERE id=$1', [req.params.id]);
+    if (done.length && u?.telegram_id) sendTelegramMessage(u.telegram_id, 'Tabriklaymiz! Agent bo\'lish arizangiz tasdiqlandi. Katalogni qayta oching — "Agent" bo\'limi paydo bo\'ldi.').catch(() => {});
+  }
   await audit(req, 'user.update', 'user', req.params.id, { ...b, password: b.password ? '***' : undefined });
   res.json({ ok: true });
 }));

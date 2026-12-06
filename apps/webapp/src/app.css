@@ -21,3 +21,45 @@ body { background: var(--tg-theme-secondary-bg-color, #F1F2F4); color: var(--tg-
 .dark-card .tg-hint { color: #C9DDD4; }
 .mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .mini > div { background: var(--g600); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
+
+/* Pastki menyu: Mahsulotlar · Savat · Profil */
+.tg-app { padding-bottom: 150px; }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  background: var(--tg-theme-bg-color, #fff); border-top: 1px solid #E3E6E8; padding: 6px 6px calc(8px + env(safe-area-inset-bottom)); }
+.tabbar button { font: inherit; font-size: 11px; font-weight: 700; border: 0; background: none; color: var(--tg-theme-hint-color, #6B7680);
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; cursor: pointer; }
+.tabbar button.on { color: var(--g700); }
+.tabbar .ic { position: relative; display: inline-flex; }
+.tabbar .dot { position: absolute; top: -5px; right: -10px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--amber, #E0A43A); color: #10201A; font-size: 11px; font-weight: 800; display: grid; place-items: center; }
+.main-btn { bottom: 62px; z-index: 19; padding: 10px 12px; border-top: 0; background: transparent; }
+
+.search { width: 100%; }
+.chip.outline { border: 1px solid var(--line, #DCE3DF); }
+.pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pcard { background: var(--tg-theme-bg-color, #fff); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+.pimg-btn { border: 0; padding: 0; background: none; cursor: pointer; display: block; }
+.pimg { width: 100%; aspect-ratio: 1 / 1; display: block; background: repeating-linear-gradient(135deg, #E1EBE5 0 8px, #ECF2EE 8px 16px); }
+.pimg.big { border-radius: 14px; aspect-ratio: 4 / 3; }
+.pbody { padding: 10px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.pbody > :last-child { margin-top: auto; }
+.pbody .stepper { justify-content: space-between; }
+.pname { font-size: 14px; line-height: 1.25; }
+
+.sheet-bg { position: fixed; inset: 0; z-index: 30; background: rgba(16, 32, 26, .45); display: flex; align-items: flex-end; }
+.sheet { background: var(--tg-theme-bg-color, #fff); width: 100%; max-width: 520px; margin: 0 auto; border-radius: 18px 18px 0 0; padding: 14px 14px 24px; display: flex; flex-direction: column; gap: 10px; max-height: 92vh; overflow: auto; }
+.x { width: 36px; height: 36px; border-radius: 10px; border: 1px solid #E3E6E8; background: none; font-size: 20px; cursor: pointer; }
+.field-label { font-size: 13px; font-weight: 700; color: var(--ink2, #3D4A44); }
+
+.avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--g700); color: #fff; display: grid; place-items: center; font-size: 22px; font-weight: 800; flex: none; }
+.menu { padding-top: 2px; padding-bottom: 2px; }
+.menu-row { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.tg-list > .menu-row:first-child { border-top: 0; }
+.micon { width: 36px; height: 36px; border-radius: 10px; background: #EEF4F0; display: grid; place-items: center; font-size: 18px; flex: none; }
+.ok-ring { width: 56px; height: 56px; margin: 0 auto; border-radius: 50%; background: var(--g50, #E6F2EC); color: var(--g700); display: grid; place-items: center; font-size: 26px; font-weight: 800; }
+.tiers { display: flex; gap: 6px; flex-wrap: wrap; }
+.tiers > span:not(:last-child) { display: flex; flex-direction: column; padding: 6px 10px; border-radius: 10px; background: #F3F6F4; font-size: 13px; }
+.tiers > span.hit { background: var(--g700); color: #fff; }
+.tiers > span.hit .tg-hint { color: #CFE6DA; }
+.benefits { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.toaster { left: 12px; right: 12px; top: 12px; bottom: auto; align-items: center; }
+.toast { pointer-events: none; }

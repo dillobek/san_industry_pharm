@@ -200,3 +200,12 @@ Standart rejim — **polling** (webhook/domen shart emas). "Telegram bot" kartas
 WebApp tugmasi uchun: Sozlamalar → OTP va umumiy → Telegram WebApp manzili = `https://web.sanindustrypharm.uz/tg/`.
 Webhook kerak bo'lsa: rejim = webhook va API ochiq manzili = `https://api.sanindustrypharm.uz`.
 CLI: `node apps/api/src/cli/index.js telegram:status`
+
+## Telegram WebApp — bo'limlar
+
+Pastki menyu: **Mahsulotlar · Savat · Profil** (agent va admin uchun qo'shimcha "Agent" / "Admin").
+- **Mahsulotlar:** qidiruv, shakl bo'yicha saralash, mahsulot kartasi, donalab savatga qo'shish.
+- **Savat:** donalab va ulgurji savat alohida; rasmiylashtirish (manzil, Click/Payme/naqd/bank).
+- **Profil:** buyurtmalarim; **katta miqdorda xarid** (blok narxlari, pog'onalar, ulgurji savat, maxsus narx so'rovi — CRM'ga lid);
+  **agent bo'lish** arizasi (CRM'ga lid; ERP → Foydalanuvchilar'da rolini "agent" qilsangiz ariza tasdiqlanadi va Telegram'ga xabar boradi);
+  **til:** O'zbekcha / Ўзбекча / Русский (tanlov profilda saqlanadi).

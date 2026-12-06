@@ -50,6 +50,62 @@ r.post('/contact', limiter, ah(async (req, res) => {
   res.json({ ...tokens, user: publicUser(user) });
 }));
 
+// ------------------------------------------------------------------
+//  Mijoz profili (WebApp → Profil)
+// ------------------------------------------------------------------
+const formLimiter = rateLimit({ windowMs: 10 * 60_000, limit: 5 });
+
+r.get('/profile', requireAuth, ah(async (req, res) => {
+  const application = await db.one(
+    'SELECT id, status, region, created_at FROM agent_applications WHERE user_id=$1 ORDER BY id DESC LIMIT 1', [req.user.id]);
+  res.json({ user: publicUser(req.user), agent_application: application || null });
+}));
+
+r.patch('/profile', requireAuth, ah(async (req, res) => {
+  const b = z.object({ lang: z.enum(['uz', 'oz', 'ru']).optional(), full_name: z.string().trim().min(2).max(120).optional() }).parse(req.body);
+  await db.query('UPDATE users SET lang=COALESCE($2, lang), full_name=COALESCE($3, full_name) WHERE id=$1', [req.user.id, b.lang || null, b.full_name || null]);
+  res.json({ user: publicUser(await loadUser(req.user.id)) });
+}));
+
+/** "Agent bo'lish" arizasi — CRM'da lid bo'lib chiqadi; tasdiqlansa ERP → Foydalanuvchilar'da rolini "agent" qilinadi */
+r.post('/agent-application', requireAuth, formLimiter, ah(async (req, res) => {
+  const b = z.object({
+    full_name: z.string().trim().min(2).max(120), region: z.string().trim().min(2).max(120),
+    experience: z.string().max(500).optional(), comment: z.string().max(1000).optional()
+  }).parse(req.body);
+  if (req.user.role_code === 'agent') throw badRequest('Siz allaqachon agentsiz');
+  const pending = await db.one(`SELECT id FROM agent_applications WHERE user_id=$1 AND status='pending'`, [req.user.id]);
+  if (pending) throw badRequest('Arizangiz ko\'rib chiqilmoqda');
+  const lead = await db.one(
+    `INSERT INTO leads (source, name, phone, region, message) VALUES ('telegram',$1,$2,$3,$4) RETURNING id`,
+    [b.full_name, req.user.phone, b.region, ['Agent bo\'lish arizasi', b.experience && `Tajriba: ${b.experience}`, b.comment].filter(Boolean).join('. ')]);
+  const a = await db.one(
+    `INSERT INTO agent_applications (user_id, full_name, region, experience, comment, lead_id) VALUES ($1,$2,$3,$4,$5,$6)
+     RETURNING id, status, region, created_at`,
+    [req.user.id, b.full_name, b.region, b.experience || null, b.comment || null, lead.id]);
+  await audit(req, 'agent.apply', 'agent_application', a.id);
+  res.status(201).json({ agent_application: a });
+}));
+
+/** Katta miqdorda xarid — maxsus narx so'rovi (CRM lid, taxminiy summa bilan) */
+r.post('/bulk-request', requireAuth, formLimiter, ah(async (req, res) => {
+  const b = z.object({
+    pharmacy_name: z.string().max(120).optional(), region: z.string().max(120).optional(),
+    items: z.array(z.object({ product_id: z.number().int(), blocks: z.number().int().positive().max(100000) })).max(50).default([]),
+    comment: z.string().max(2000).optional()
+  }).parse(req.body);
+  if (!b.items.length && !b.comment) throw badRequest('Mahsulot yoki izoh kiriting');
+  const prods = b.items.length ? await db.many('SELECT id, name, pack_size, wholesale_price FROM products WHERE id = ANY($1)', [b.items.map((i) => i.product_id)]) : [];
+  const byId = Object.fromEntries(prods.map((p) => [p.id, p]));
+  const lines = b.items.filter((i) => byId[i.product_id]).map((i) => ({ ...i, p: byId[i.product_id] }));
+  const estimate = lines.reduce((s, l) => s + l.blocks * l.p.pack_size * Number(l.p.wholesale_price), 0);
+  const text = ['Katta xarid so\'rovi', lines.map((l) => `${l.p.name}: ${l.blocks} blok`).join(', '), b.comment].filter(Boolean).join('. ');
+  await db.query(
+    `INSERT INTO leads (source, name, phone, pharmacy_name, region, message, estimated_amount) VALUES ('telegram',$1,$2,$3,$4,$5,$6)`,
+    [req.user.full_name || null, req.user.phone, b.pharmacy_name || null, b.region || null, text, estimate || null]);
+  res.status(201).json({ ok: true });
+}));
+
 /** Glavni admin uchun bugungi qisqa hisobot (bot ichida) */
 r.get('/admin/summary', requireAuth, requirePerm('agents', 'view'), ah(async (_req, res) => {
   const [today, pending, agents, newLeads] = await Promise.all([

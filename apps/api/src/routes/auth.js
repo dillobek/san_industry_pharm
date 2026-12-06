@@ -125,7 +125,7 @@ r.get('/me', requireAuth, (req, res) => res.json({ user: publicUser(req.user) })
 export function publicUser(u) {
   return {
     id: u.id, phone: u.phone, full_name: u.full_name, role: u.role_code, role_name: u.role_name,
-    permissions: u.permissions, region: u.region, telegram_linked: !!u.telegram_id, username: u.username || null
+    permissions: u.permissions, region: u.region, telegram_linked: !!u.telegram_id, username: u.username || null, lang: u.lang || 'uz'
   };
 }
 

@@ -75,7 +75,7 @@ shopRouter.use(requireAuth);
 
 shopRouter.get('/orders', ah(async (req, res) => {
   res.json({ items: await db.many(
-    `SELECT o.id, o.number, o.status, o.payment_status, o.total, o.mode, o.created_at,
+    `SELECT o.id, o.number, o.status, o.payment_status, o.payment_method, o.total, o.mode, o.created_at,
        (SELECT json_agg(json_build_object('name',p.name,'units',oi.units,'blocks',oi.blocks,'line_total',oi.line_total))
         FROM order_items oi JOIN products p ON p.id=oi.product_id WHERE oi.order_id=o.id) AS items
      FROM orders o LEFT JOIN pharmacies ph ON ph.id=o.pharmacy_id
