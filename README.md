@@ -135,7 +135,7 @@ WebApp foydalanuvchi roliga qarab o'zgaradi:
 `/opt/san_industry_pharm` manziliga repository klonlanadi va `.env` fayli
 `deploy/.env.production.example` asosida yaratiladi. `.env` Git'ga qo'shilmaydi.
 `deploy/update.sh` GitHub `main` branch'ini tekshiradi, yangi commit bo'lsa
-`git reset --hard` qiladi, Node 20 Docker image orqali uchta frontendni build
+`git reset --hard` qiladi, Node 20 Docker image orqali to'rtta frontendni build
 qiladi va PostgreSQL hamda API containerlarini yangilaydi. Systemd timer bu
 tekshiruvni har daqiqada ishga tushiradi. Ma'lumotlar bazasi Docker volume'da
 saqlanadi. Nginx konfiguratsiyasi `deploy/nginx.conf` faylida; HTTPS sertifikatni
@@ -146,10 +146,14 @@ Production manzillari:
 - `my.sanindustrypharm.uz` — xodimlar ERP paneli, CRM `/crm/` da
 - `web.sanindustrypharm.uz/tg/` — Telegram WebApp
 - `api.sanindustrypharm.uz/api/` — API
-- `sanindustrypharm.uz` va `www` — `miss` ga yo'naltiriladi
+- `sanindustrypharm.uz` va `www` — asosiy landing sayt
 
 Frontendlarning har bir domenidagi `/api/` yo'li ichki API'ga proksi qilinadi.
 Bu frontend kodi ishlatadigan nisbiy API manzilini saqlaydi.
+
+Eski 301 redirect brauzer keshida qolgan bo'lsa,
+`https://sanindustrypharm.uz/refresh-landing` manzilini bir marta oching.
+Bu faqat shu domenning brauzer keshini tozalab, landingga qaytaradi.
 
 Productionda birinchi admin (yoki eski, telefon bilan yaratilgan admin'ga login/parol berish) serverda shunday yaratiladi:
 
