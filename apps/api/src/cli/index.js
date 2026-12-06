@@ -3,12 +3,14 @@ import { pool, db } from '../db/pool.js';
 import { migrate } from '../db/migrate.js';
 import { seedBase } from '../db/seed.js';
 import { normalizePhone } from '../lib/audit.js';
+import { hashPassword, passwordProblem } from '../lib/crypto.js';
 import { SECRET_REGISTRY, getSecret, setSecret, setSetting } from '../services/settings.js';
 import { tgApi } from '../services/telegram.js';
 
 /*
  * Server terminalidan boshqaruv buyruqlari:
- *   npm run cli -- admin:create 998901234567 "Ism Familiya"
+ *   npm run cli -- admin:create admin "Ism Familiya" [998901234567]   (parol ekranda ko'rinmasdan so'raladi)
+ *   npm run cli -- admin:password admin                                (parolni tiklash)
  *   npm run cli -- secret:set otp.eskiz.email          (qiymat ekranda ko'rinmasdan so'raladi)
  *   npm run cli -- secret:list
  *   npm run cli -- telegram:set-webhook https://api.sizning-domen.uz
@@ -22,6 +24,15 @@ function askHidden(question) {
   });
 }
 
+/** Parolni ikki marta so'raydi. Avtomatlashtirish uchun FARM_ADMIN_PASSWORD muhit o'zgaruvchisi ham ishlaydi. */
+async function askPassword() {
+  const pw = process.env.FARM_ADMIN_PASSWORD || await askHidden('Parol: ');
+  if (!process.env.FARM_ADMIN_PASSWORD && pw !== await askHidden('Parolni takrorlang: ')) throw new Error('Parollar mos emas');
+  const problem = passwordProblem(pw);
+  if (problem) throw new Error(problem);
+  return pw;
+}
+
 const [cmd, ...args] = process.argv.slice(2);
 
 async function run() {
@@ -29,12 +40,28 @@ async function run() {
   await seedBase();
   switch (cmd) {
     case 'admin:create': {
-      const phone = normalizePhone(args[0]);
-      if (!phone) throw new Error('Telefon: 998XXXXXXXXX');
+      const username = (args[0] || '').trim();
+      if (!/^[a-zA-Z0-9._-]{3,40}$/.test(username)) throw new Error('Foydalanish: admin:create <login> "<Ism>" [telefon]');
+      const phone = args[2] ? normalizePhone(args[2]) : null;
+      if (args[2] && !phone) throw new Error('Telefon: 998XXXXXXXXX');
+      const password = await askPassword();
       await db.query(
-        `INSERT INTO users (phone, full_name, role_id) SELECT $1,$2,id FROM roles WHERE code='super_admin'
-         ON CONFLICT (phone) DO UPDATE SET role_id=EXCLUDED.role_id, is_active=true`, [phone, args[1] || 'Admin']);
-      console.log(`✔ Super admin: ${phone}. ERP'ga shu raqam + OTP bilan kiring.`);
+        `INSERT INTO users (username, full_name, phone, role_id, password_hash, password_changed_at)
+         SELECT $1,$2,$3,id,$4,now() FROM roles WHERE code='super_admin'
+         ON CONFLICT (phone) DO UPDATE SET username=EXCLUDED.username, password_hash=EXCLUDED.password_hash,
+           role_id=EXCLUDED.role_id, is_active=true, password_changed_at=now(), failed_logins=0, locked_until=NULL`,
+        [username, args[1] || 'Admin', phone, hashPassword(password)]);
+      console.log(`✔ Super admin yaratildi. ERP'ga "${username}" login va parol bilan kiring.`);
+      break;
+    }
+    case 'admin:password': {
+      const username = (args[0] || '').trim();
+      const u = await db.one('SELECT id FROM users WHERE lower(username)=lower($1)', [username]);
+      if (!u) throw new Error('Bunday login topilmadi');
+      const password = await askPassword();
+      await db.query('UPDATE users SET password_hash=$2, password_changed_at=now(), failed_logins=0, locked_until=NULL WHERE id=$1', [u.id, hashPassword(password)]);
+      await db.query('UPDATE refresh_tokens SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL', [u.id]);
+      console.log('✔ Parol yangilandi, eski sessiyalar yopildi');
       break;
     }
     case 'secret:set': {
@@ -59,7 +86,7 @@ async function run() {
       break;
     }
     default:
-      console.log('Buyruqlar: admin:create <tel> "<ism>" | secret:set <kalit> | secret:list | telegram:set-webhook <https://api-domen> [webapp_url]');
+      console.log('Buyruqlar: admin:create <login> "<ism>" [tel] | admin:password <login> | secret:set <kalit> | secret:list | telegram:set-webhook <https://api-domen> [webapp_url]');
   }
 }
 

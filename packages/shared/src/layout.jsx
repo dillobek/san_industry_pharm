@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { useAuth } from './auth.jsx';
+import { ChangePassword, useAuth } from './auth.jsx';
 import { Toaster } from './ui.jsx';
 
 /** items: [{to, label, module?}] — module bo'lsa ruxsat tekshiriladi */
 export function AppShell({ brand, items, theme = 'dark' }) {
-  const { user, can, logout } = useAuth();
+  const { user, can, logout, api } = useAuth();
+  const [pw, setPw] = useState(false);
   return (
     <div className={`shell shell-${theme}`}>
       <aside className="side">
@@ -20,10 +21,12 @@ export function AppShell({ brand, items, theme = 'dark' }) {
         <div className="me">
           <span className="avatar">{(user?.full_name || '?').split(' ').map((s) => s[0]).join('').slice(0, 2)}</span>
           <div className="col"><b>{user?.full_name}</b><small>{user?.role_name}</small></div>
-          <button className="icon-btn" aria-label="Chiqish" title="Chiqish" onClick={logout}>⎋</button>
+          <button className="icon-btn" aria-label="Parolni o'zgartirish" title="Parolni o'zgartirish" onClick={() => setPw(true)} style={{ fontSize: 12, fontWeight: 800 }}>***</button>
+          <button className="icon-btn" aria-label="Chiqish" title="Chiqish" onClick={logout} style={{ fontSize: 12, fontWeight: 800 }}>Chiq</button>
         </div>
       </aside>
       <main className="main"><Outlet /></main>
+      {pw && <ChangePassword api={api} onClose={() => setPw(false)} />}
       <Toaster />
     </div>
   );

@@ -34,7 +34,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 npm install
 npm run migrate
 npm run seed -- --demo                # --demo: namuna mahsulot, xomashyo va retseptlar
-npm run cli -- admin:create 998901234567 "Ismingiz"
+npm run cli -- admin:create admin "Ismingiz"     # parol so'raladi (kamida 8 belgi, harf + raqam)
 
 # 4) Ishga tushirish (har biri alohida terminalda)
 npm run dev:api
@@ -43,7 +43,9 @@ npm run dev:crm
 npm run dev:webapp
 ```
 
-ERP'ni oching: http://localhost:5173. Raqamingizni kiriting, kod so'rang. `OTP_DEV_CONSOLE=true` bo'lsa, kod API terminalida ko'rinadi: `[OTP DEV] 998... -> 123456`.
+ERP'ni oching: http://localhost:5173 va `admin` login hamda o'zingiz kiritgan parol bilan kiring. CRM'ga ham xuddi shu login bilan kirasiz: http://localhost:5174/crm/
+
+Boshqa xodimlarga login va parolni **ERP → Foydalanuvchilar** bo'limida berasiz. Parolni unutsangiz, server terminalida tiklanadi: `npm run cli -- admin:password admin`
 
 ## 2. Maxfiy ma'lumotlar qanday saqlanadi
 
@@ -51,6 +53,7 @@ ERP'ni oching: http://localhost:5173. Raqamingizni kiriting, kod so'rang. `OTP_D
 
 | Nima | Qanday saqlanadi | Nega shunday |
 |---|---|---|
+| Admin panel parollari | **scrypt xesh** (har bir parolga alohida tuz) | Faqat solishtiriladi, asl parol hech qayerda saqlanmaydi |
 | OTP kodlar | **HMAC-SHA256 xesh** (`otp_codes.code_hash`) | Faqat solishtiriladi, asl kod kerak emas |
 | Refresh tokenlar | **SHA-256 xesh** (`refresh_tokens.token_hash`) | Baza o'g'irlansa ham sessiyani tiklab bo'lmaydi |
 | Eskiz (SMS/OTP) email, parol, token | **AES-256-GCM shifr** (`secrets`) | SMS yuborish uchun asl qiymat kerak, xeshdan uni qaytarib bo'lmaydi |
@@ -65,10 +68,19 @@ ERP'ni oching: http://localhost:5173. Raqamingizni kiriting, kod so'rang. `OTP_D
 - Kalitni server terminalidan ham kiritish mumkin. Bunda qiymat ekranda ko'rinmaydi: `npm run cli -- secret:set payme.key`
 - ⚠️ `APP_MASTER_KEY` yo'qolsa, shifrlangan sirlarni ochib bo'lmaydi. Uning zaxira nusxasini xavfsiz joyda saqlang.
 
-## 3. OTP orqali kirish
+## 3. Kirish usullari
 
-- **ERP/CRM** (`app: "panel"`): faqat bazada bor va faol xodimlar kira oladi. Raqam bazada bor-yo'qligi javobdan bilinmaydi.
-- **Mobil ilova / sayt** (`app: "app"`): yangi raqam avtomatik "Mijoz" bo'lib ro'yxatdan o'tadi.
+**Admin panel (ERP va CRM): login + parol.**
+- Login katta-kichik harfni farqlamaydi.
+- Parol kamida 8 belgi bo'lishi kerak, ichida harf va raqam bo'lsin.
+- 5 marta noto'g'ri kiritilsa, akkaunt 15 daqiqaga qulflanadi.
+- Login bor-yo'qligi javobdan bilinmaydi: ikkala holatda ham "Login yoki parol noto'g'ri" chiqadi.
+- Parolni o'zgartirish uchun chap pastdagi `***` tugmasini bosing. Parol o'zgarganda boshqa qurilmalardagi sessiyalar yopiladi.
+- Admin xodimning parolini o'zgartirsa ham, o'sha xodimning barcha sessiyalari yopiladi.
+- Panelga faqat xodim rollari kira oladi. Agent, haydovchi va mijoz panelga kira olmaydi.
+
+**Mobil ilova, sayt va Telegram: telefon + OTP.**
+- **Mobil ilova / sayt:** yangi raqam avtomatik "Mijoz" bo'lib ro'yxatdan o'tadi.
 - **Telegram WebApp:** `initData` imzosi bot tokeni bilan tekshiriladi. Birinchi marta kirganda telefon + OTP so'raladi va Telegram akkaunt shu raqamga bog'lanadi.
 - Cheklovlar: kod 120 soniya amal qiladi, 5 ta urinish beriladi, qayta yuborish 60 soniyadan keyin, bir raqamga soatiga 5 ta SMS. Hammasini **Sozlamalar → OTP** bo'limida o'zgartirish mumkin.
 - Yuborish usuli: **Eskiz.uz SMS** yoki **Telegram bot** (raqam botga bog'langan bo'lsa).
@@ -138,6 +150,15 @@ Production manzillari:
 
 Frontendlarning har bir domenidagi `/api/` yo'li ichki API'ga proksi qilinadi.
 Bu frontend kodi ishlatadigan nisbiy API manzilini saqlaydi.
+
+Productionda birinchi admin (yoki eski, telefon bilan yaratilgan admin'ga login/parol berish) serverda shunday yaratiladi:
+
+```
+cd /opt/san_industry_pharm
+docker compose --env-file .env -f deploy/docker-compose.prod.yml -p sanindustrypharm exec api node apps/api/src/cli/index.js admin:create admin "Ism Familiya"
+```
+
+Parolni tiklash: shu buyruqda `admin:create admin "Ism Familiya"` o'rniga `admin:password admin` yozing.
 
 ```
 npm run build                 # apps/erp/dist, apps/crm/dist, apps/webapp/dist

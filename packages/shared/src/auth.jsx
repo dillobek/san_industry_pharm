@@ -20,60 +20,68 @@ export function AuthProvider({ api, children }) {
   return <Ctx.Provider value={{ user, api, can, logout: () => api.logout() }}>{children}</Ctx.Provider>;
 }
 
-/** Telefon + OTP orqali kirish (ERP va CRM uchun, app='panel') */
+/** ERP va CRM: login + parol orqali kirish */
 export function LoginPage({ api, title, subtitle }) {
-  const [phone, setPhone] = useState('+998 ');
-  const [code, setCode] = useState('');
-  const [step, setStep] = useState('phone');
-  const [left, setLeft] = useState(0);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (left <= 0) return undefined;
-    const t = setTimeout(() => setLeft(left - 1), 1000);
-    return () => clearTimeout(t);
-  }, [left]);
-
-  const send = async (e) => {
-    e?.preventDefault();
-    setErr(''); setBusy(true);
-    try {
-      const r = await api.post('/auth/otp/request', { phone, app: 'panel' });
-      setStep('code'); setLeft(Math.min(r.ttl || 60, 60));
-    } catch (x) { setErr(x.message); } finally { setBusy(false); }
-  };
-  const verify = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     setErr(''); setBusy(true);
     try {
-      api.setSession(await api.post('/auth/otp/verify', { phone, code, app: 'panel' }));
+      api.setSession(await api.post('/auth/login', { username: username.trim(), password }));
     } catch (x) { setErr(x.message); } finally { setBusy(false); }
   };
 
   return (
     <div className="login-bg">
-      <form className="card login" onSubmit={step === 'phone' ? send : verify}>
+      <form className="card login" onSubmit={submit}>
         <div className="row gap12 center-v">
           <span className="logo-mark" aria-hidden="true">SP</span>
           <div><h1 className="h2">{title}</h1><p className="muted small">{subtitle}</p></div>
         </div>
-        {step === 'phone' ? (
-          <Field label="Telefon raqam"><Input autoFocus inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
-        ) : (
-          <>
-            <p className="small">SMS kod <b>{phone}</b> raqamiga yuborildi.</p>
-            <Field label="Tasdiqlash kodi"><Input autoFocus inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /></Field>
-          </>
-        )}
+        <Field label="Login"><Input autoFocus autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} /></Field>
+        <Field label="Parol"><Input type={show ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+        <label className="row gap8 small"><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> Parolni ko'rsatish</label>
         {err && <div className="alert alert-bad">{err}</div>}
-        <Button disabled={busy} type="submit">{step === 'phone' ? 'Kod olish' : 'Kirish'}</Button>
-        {step === 'code' && (
-          <div className="row between small">
-            <button type="button" className="link" onClick={() => { setStep('phone'); setCode(''); }}>Raqamni o'zgartirish</button>
-            <button type="button" className="link" disabled={left > 0 || busy} onClick={send}>{left > 0 ? `Qayta yuborish: ${left}s` : 'Qayta yuborish'}</button>
-          </div>
-        )}
+        <Button disabled={busy || !username || !password} type="submit">Kirish</Button>
+      </form>
+    </div>
+  );
+}
+
+/** O'z parolini o'zgartirish oynasi */
+export function ChangePassword({ api, onClose }) {
+  const [f, setF] = useState({ old_password: '', new_password: '', repeat: '' });
+  const [err, setErr] = useState('');
+  const [ok, setOk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const submit = async (e) => {
+    e.preventDefault();
+    if (f.new_password !== f.repeat) return setErr('Yangi parollar mos emas');
+    setErr(''); setBusy(true);
+    try {
+      api.setSession(await api.post('/auth/password', { old_password: f.old_password, new_password: f.new_password }));
+      setOk(true);
+    } catch (x) { setErr(x.message); } finally { setBusy(false); }
+  };
+  return (
+    <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <form className="modal" role="dialog" aria-modal="true" aria-label="Parolni o'zgartirish" onSubmit={submit}>
+        <div className="card-head"><h2>Parolni o'zgartirish</h2><button type="button" className="icon-btn" aria-label="Yopish" onClick={onClose}>×</button></div>
+        <div className="card-body col gap12">
+          {ok ? <div className="alert alert-ok">Parol o'zgardi. Boshqa qurilmalardagi sessiyalar yopildi.</div> : <>
+            <Field label="Joriy parol"><Input type="password" autoComplete="current-password" value={f.old_password} onChange={set('old_password')} /></Field>
+            <Field label="Yangi parol" hint="Kamida 8 belgi, harf va raqam"><Input type="password" autoComplete="new-password" value={f.new_password} onChange={set('new_password')} /></Field>
+            <Field label="Yangi parolni takrorlang"><Input type="password" autoComplete="new-password" value={f.repeat} onChange={set('repeat')} /></Field>
+            {err && <div className="alert alert-bad">{err}</div>}
+          </>}
+        </div>
+        <div className="modal-foot">{ok ? <Button type="button" onClick={onClose}>Yopish</Button> : <Button disabled={busy} type="submit">Saqlash</Button>}</div>
       </form>
     </div>
   );

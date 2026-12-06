@@ -53,6 +53,34 @@ export function randomDigits(len = 6) {
   return s;
 }
 
+/*
+ * Parollar: scrypt (xotira talab qiladigan sekin xesh) + har bir parolga alohida tasodifiy tuz.
+ * Format: scrypt$N$r$p$tuz$xesh  — asl parol hech qayerda saqlanmaydi.
+ */
+const SCRYPT = { N: 16384, r: 8, p: 1, keylen: 64 };
+
+export function hashPassword(password) {
+  const salt = crypto.randomBytes(16);
+  const hash = crypto.scryptSync(String(password), salt, SCRYPT.keylen, { N: SCRYPT.N, r: SCRYPT.r, p: SCRYPT.p });
+  return `scrypt$${SCRYPT.N}$${SCRYPT.r}$${SCRYPT.p}$${salt.toString('base64')}$${hash.toString('base64')}`;
+}
+
+export function verifyPassword(password, stored) {
+  if (!stored) return false;
+  const [algo, N, r, p, saltB64, hashB64] = stored.split('$');
+  if (algo !== 'scrypt') return false;
+  const expected = Buffer.from(hashB64, 'base64');
+  const got = crypto.scryptSync(String(password), Buffer.from(saltB64, 'base64'), expected.length, { N: Number(N), r: Number(r), p: Number(p) });
+  return crypto.timingSafeEqual(got, expected);
+}
+
+/** Parol talablari: kamida 8 belgi, harf va raqam */
+export function passwordProblem(pw) {
+  if (!pw || pw.length < 8) return 'Parol kamida 8 belgidan iborat bo\'lsin';
+  if (!/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return 'Parolda harf va raqam bo\'lsin';
+  return null;
+}
+
 export function safeEqual(a, b) {
   const ba = Buffer.from(String(a));
   const bb = Buffer.from(String(b));

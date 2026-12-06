@@ -42,7 +42,7 @@ export async function verifyAccess(token) {
 
 export async function loadUser(id) {
   return db.one(
-    `SELECT u.id, u.phone, u.full_name, u.is_active, u.telegram_id, u.region,
+    `SELECT u.id, u.phone, u.username, u.full_name, u.is_active, u.telegram_id, u.region,
             r.code AS role_code, r.name AS role_name, r.permissions
      FROM users u JOIN roles r ON r.id = u.role_id WHERE u.id=$1`,
     [id]
