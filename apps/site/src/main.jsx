@@ -120,7 +120,7 @@ function App() {
               <a className="btn btn-primary" href="#products">Katalogni ko'rish</a>
               <a className="btn btn-outline" href="#wholesale">Ulgurji buyurtma</a>
             </div>
-            <div className="checks"><span>Donalab va ulgurji</span><span>Respublika bo'ylab yetkazish</span><span>Click va Payme orqali to'lov</span></div>
+            <div className="checks"><span>Donalab va ulgurji</span><span>Respublika bo'ylab yetkazish</span><span>Yetkazganda to'lash</span></div>
           </div>
           <div className="hero-visual">
             <div className="hero-products">
@@ -321,6 +321,12 @@ function ProductModal({ p, onClose, onAdd }) {
 }
 
 function Cart({ products, c, onClose }) {
+  const [paymentMethods, setPaymentMethods] = useState(['cash', 'bank']);
+  useEffect(() => {
+    let active = true;
+    api.get('/public/checkout').then((r) => { if (active) setPaymentMethods(r.payment_methods); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
   const [step, setStep] = useState('cart'); // cart → details → done
   const [f, setF] = useState({ contact_name: '', phone: '+998 ', address: '', comment: '', payment_method: 'cash' });
   const [state, setState] = useState({ busy: false, err: '', order: null });
@@ -393,7 +399,7 @@ function Cart({ products, c, onClose }) {
               <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
                 <legend className="field" style={{ marginBottom: 8 }}>To'lov usuli</legend>
                 <div className="radio-row">
-                  {[['click', 'Click'], ['payme', 'Payme'], ['cash', 'Naqd (yetkazganda)'], ['bank', 'Bank o\'tkazmasi']].map(([v, l]) => (
+                  {[['click', 'Click'], ['payme', 'Payme'], ['cash', 'Naqd (yetkazganda)'], ['bank', 'Bank o\'tkazmasi']].filter(([v]) => paymentMethods.includes(v)).map(([v, l]) => (
                     <label key={v}><input type="radio" name="pay" checked={f.payment_method === v} onChange={() => setF({ ...f, payment_method: v })} />{l}</label>
                   ))}
                 </div>

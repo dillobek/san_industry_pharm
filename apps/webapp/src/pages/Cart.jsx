@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Spinner, money, phone as fmtPhone, useAction } from '@farm/shared';
+import { Button, Spinner, money, phone as fmtPhone, useAction, useFetch } from '@farm/shared';
 import { api, tg } from '../api.js';
 import { useT } from '../i18n.js';
 import { Icon } from '../icons.jsx';
@@ -31,6 +31,7 @@ const CHECK = <svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke
 export default function Cart({ c, user, goProducts, goOrders }) {
   const { t, tx } = useT();
   const products = useProducts();
+  const { data: checkout } = useFetch(() => api.get('/public/checkout'));
   const hasPiece = c.count('piece') > 0; const hasBlock = c.count('block') > 0;
   const [mode, setMode] = useState(hasPiece || !hasBlock ? 'piece' : 'block');
   const [f, setF] = useState({ contact_name: user.full_name || '', address: '', comment: '', payment_method: 'cash' });
@@ -117,7 +118,7 @@ export default function Cart({ c, user, goProducts, goOrders }) {
 
       <h2 className="ios-head">{t('payment')}</h2>
       <div className="ios-group" role="radiogroup" aria-label={t('payment')}>
-        {PAY.map(([v, label, bg, icon]) => (
+        {PAY.filter(([v]) => (checkout?.payment_methods ?? ['cash', 'bank']).includes(v)).map(([v, label, bg, icon]) => (
           <button key={v} role="radio" aria-checked={f.payment_method === v} className="ios-row" onClick={() => setF({ ...f, payment_method: v })}>
             <span className={`ios-icon ${bg}`} aria-hidden="true">{icon}</span>
             <span className="ios-body">

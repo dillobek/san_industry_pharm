@@ -6,12 +6,29 @@ import { ah, badRequest, forbidden, notFound } from '../lib/http.js';
 import { normalizePhone } from '../lib/audit.js';
 import { requireAuth } from '../middleware/auth.js';
 import { createOrder } from '../services/orders.js';
+import { getSecret } from '../services/settings.js';
 import { paymentLink } from './payments.js';
 
 /*
  * Sayt, mobil ilova (mijoz/dorixona) va Telegram WebApp uchun umumiy "do'kon" API.
  */
 export const publicRouter = Router();
+
+const ONLINE_KEYS = {
+  click: ['click.service_id', 'click.merchant_id', 'click.secret_key'],
+  payme: ['payme.merchant_id', 'payme.key']
+};
+
+async function paymentReady(method) {
+  const keys = ONLINE_KEYS[method];
+  return !keys || (await Promise.all(keys.map((key) => getSecret(key)))).every(Boolean);
+}
+
+publicRouter.get('/checkout', ah(async (_req, res) => {
+  const methods = ['cash', 'bank', 'click', 'payme'];
+  const available = await Promise.all(methods.map(paymentReady));
+  res.json({ payment_methods: methods.filter((_, index) => available[index]) });
+}));
 
 publicRouter.get('/products', ah(async (req, res) => {
   res.json({ items: await db.many(
@@ -58,6 +75,7 @@ publicRouter.post('/orders', rateLimit({ windowMs: 10 * 60_000, limit: 5 }), ah(
   }).parse(req.body);
   const phone = normalizePhone(b.phone);
   if (!phone) throw badRequest('Telefon noto\'g\'ri');
+  if (!(await paymentReady(b.payment_method))) throw badRequest('Bu to\'lov usuli hozircha mavjud emas');
   const order = await tx((t) => createOrder(t, {
     mode: b.mode, items: b.items, payment_method: b.payment_method, channel: 'site',
     contact_name: b.contact_name, contact_phone: phone, address: b.address, comment: b.comment
@@ -92,6 +110,7 @@ shopRouter.post('/orders', ah(async (req, res) => {
     contact_name: z.string().max(120).optional(), address: z.string().max(300).optional(), comment: z.string().max(1000).optional(),
     channel: z.enum(['site', 'app', 'telegram']).default('app')
   }).parse(req.body);
+  if (!(await paymentReady(b.payment_method))) throw badRequest('Bu to\'lov usuli hozircha mavjud emas');
   // Dorixona akkaunti bo'lsa buyurtma dorixonaga bog'lanadi. Blok (ulgurji) xaridni oddiy mijoz ham qila oladi.
   const pharmacy = await db.one('SELECT id FROM pharmacies WHERE user_id=$1', [req.user.id]);
   const order = await tx((t) => createOrder(t, {
