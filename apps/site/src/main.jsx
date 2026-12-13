@@ -13,7 +13,7 @@ const COMPANY = {
   telegram: 'San_industry_pharm',
   inn: '306661993', oked: '21200', director: 'Azimov N.X.'
 };
-const FORMS = [['', 'Barchasi'], ['sirop', 'Sirop'], ['tomchi', 'Tomchi'], ['sprey', 'Sprey'], ['kapsula', 'Kapsula']];
+const FORMS = [['', 'Barchasi'], ['sirop', 'Sirop'], ['tomchi', 'Tomchi'], ['sprey', 'Sprey'], ['kapsula', 'Kapsula'], ['boshqa', 'Boshqa']];
 const tel = (p) => `tel:${p.replace(/\s/g, '')}`;
 
 // UTM belgilarini saqlab qo'yamiz — so'rov formasi CRM'da reklama kampaniyasiga bog'lanadi
@@ -60,13 +60,21 @@ function Img({ src, className, label, style }) {
 
 function App() {
   const [products, setProducts] = useState(null);
+  const [catalogError, setCatalogError] = useState(false);
+  const [catalogRequest, setCatalogRequest] = useState(0);
   const [form, setForm] = useState('');
   const [open, setOpen] = useState(null);       // mahsulot oynasi
   const [drawer, setDrawer] = useState(false);  // savat
   const [toast, setToast] = useState('');
   const c = useCart();
 
-  useEffect(() => { api.get('/public/products').then((r) => setProducts(r.items)).catch(() => setProducts([])); }, []);
+  useEffect(() => {
+    let active = true;
+    api.get('/public/products')
+      .then((r) => { if (active) setProducts(r.items); })
+      .catch(() => { if (active) setCatalogError(true); });
+    return () => { active = false; };
+  }, [catalogRequest]);
   useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(''), 2500); return () => clearTimeout(t); }, [toast]);
 
   const count = Object.values(c.cart.items).reduce((s, n) => s + n, 0);
@@ -115,7 +123,13 @@ function App() {
             <div className="checks"><span>Donalab va ulgurji</span><span>Respublika bo'ylab yetkazish</span><span>Click va Payme orqali to'lov</span></div>
           </div>
           <div className="hero-visual">
-            <Img className="img" src="/images/hero.jpg" label="San Industry Pharm mahsulotlari" />
+            <div className="hero-products">
+              {products?.filter((p) => p.image_url).slice(0, 4).map((p) => (
+                <button key={p.id} onClick={() => setOpen(p)}>
+                  <img src={p.image_url} alt={p.name} />
+                </button>
+              ))}
+            </div>
             <div className="hero-card">
               <span className="small muted" style={{ fontWeight: 700 }}>Dorixonalar uchun</span>
               <b style={{ fontSize: 17, lineHeight: 1.3 }}>Shaxsiy sotuv agenti, ulgurji narx va tez yetkazib berish</b>
@@ -140,7 +154,8 @@ function App() {
               </div>
             </div>
             <div className="grid-products">
-              {products === null && <p className="muted">Yuklanmoqda…</p>}
+              {catalogError && <div role="alert"><p>Katalogni yuklab bo'lmadi.</p><button className="btn btn-outline btn-sm" onClick={() => { setCatalogError(false); setCatalogRequest((n) => n + 1); }}>Qayta yuklash</button></div>}
+              {products === null && !catalogError && <p className="muted">Yuklanmoqda…</p>}
               {products && !shown.length && <p className="muted">Bu bo'limda hozircha mahsulot yo'q.</p>}
               {shown.map((p) => (
                 <article key={p.id} className="card">
@@ -307,7 +322,7 @@ function ProductModal({ p, onClose, onAdd }) {
 
 function Cart({ products, c, onClose }) {
   const [step, setStep] = useState('cart'); // cart → details → done
-  const [f, setF] = useState({ contact_name: '', phone: '+998 ', address: '', comment: '', payment_method: 'click' });
+  const [f, setF] = useState({ contact_name: '', phone: '+998 ', address: '', comment: '', payment_method: 'cash' });
   const [state, setState] = useState({ busy: false, err: '', order: null });
   const byId = Object.fromEntries(products.map((p) => [p.id, p]));
   const lines = useMemo(() => Object.entries(c.cart.items).filter(([id]) => byId[id]).map(([id, qty]) => ({ p: byId[id], qty, ...linePrice(byId[id], c.cart.mode, qty) })), [c.cart, products]); // eslint-disable-line

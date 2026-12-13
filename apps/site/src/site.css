@@ -47,7 +47,10 @@ nav.main a:hover { color: var(--g700); }
 .checks { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 14px; font-weight: 600; color: var(--ink2); }
 .checks span::before { content: '✓'; color: var(--g700); font-weight: 800; margin-right: 6px; }
 .hero-visual { position: relative; min-height: 440px; }
-.hero-visual .img { position: absolute; inset: 0 0 40px 40px; border-radius: 28px; }
+.hero-products { position: absolute; inset: 0 0 40px 40px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 12px; }
+.hero-products button { min-width: 0; padding: 8px; border: 1px solid #e1ebe5; border-radius: 18px; background: white; cursor: pointer; }
+.hero-products img { width: 100%; height: 100%; display: block; object-fit: contain; }
+@media (max-width: 700px) { .hero-products { left: 0; } }
 .hero-card { position: absolute; left: 0; bottom: 0; width: 280px; background: #fff; border-radius: 20px; padding: 20px; box-shadow: 0 20px 40px -16px rgba(11, 61, 46, .25); display: flex; flex-direction: column; gap: 10px; }
 
 /* sections */
@@ -63,7 +66,7 @@ h2.sec { margin: 0; font-size: clamp(28px, 3.4vw, 38px); letter-spacing: -0.02em
 .chip[aria-pressed='true'] { background: var(--g700); border-color: var(--g700); color: #fff; }
 .grid-products { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 22px; margin-bottom: 80px; }
 .card { background: #fff; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; }
-.card .img { height: 210px; position: relative; }
+.card .img { height: 210px; position: relative; background-size: contain; background-repeat: no-repeat; }
 .card .tag { position: absolute; top: 14px; left: 14px; background: #fff; color: var(--g900); font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; text-transform: capitalize; }
 .card .body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
 .card h3 { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.3; }

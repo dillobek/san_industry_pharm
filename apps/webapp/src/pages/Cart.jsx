@@ -33,7 +33,7 @@ export default function Cart({ c, user, goProducts, goOrders }) {
   const products = useProducts();
   const hasPiece = c.count('piece') > 0; const hasBlock = c.count('block') > 0;
   const [mode, setMode] = useState(hasPiece || !hasBlock ? 'piece' : 'block');
-  const [f, setF] = useState({ contact_name: user.full_name || '', address: '', comment: '', payment_method: 'click' });
+  const [f, setF] = useState({ contact_name: user.full_name || '', address: '', comment: '', payment_method: 'cash' });
   const [done, setDone] = useState(null);
   const [run, busy] = useAction();
 
@@ -73,8 +73,8 @@ export default function Cart({ c, user, goProducts, goOrders }) {
       items: lines.map((l) => ({ product_id: l.p.id, qty: l.q }))
     });
     c.clear(m);
-    if (r.pay_url) openPay(r.pay_url);
     setDone(r.order);
+    if (r.pay_url) openPay(r.pay_url);
   });
 
   return (
@@ -129,7 +129,7 @@ export default function Cart({ c, user, goProducts, goOrders }) {
       </div>
       <p className="ios-foot">{t('delivery_note')}</p>
 
-      <div className="main-btn"><Button disabled={busy} onClick={submit}>{['click', 'payme'].includes(f.payment_method) ? t('pay') : t('place_order')} · {money(total)} {t('sum')}</Button></div>
+      <div className="main-btn"><Button disabled={busy || !lines.length} onClick={submit}>{['click', 'payme'].includes(f.payment_method) ? t('pay') : t('place_order')} · {money(total)} {t('sum')}</Button></div>
     </>
   );
 }
