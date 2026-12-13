@@ -86,7 +86,7 @@ function App() {
         {tabs.map(([k, l]) => (
           <button key={k} className={current.split(':')[0] === k ? 'on' : ''} aria-current={current.split(':')[0] === k ? 'page' : undefined} onClick={() => setTab(k)}>
             <span className="ic">
-              <Icon name={k} size={22} stroke={current.split(':')[0] === k ? 2.2 : 1.8} />
+              <Icon name={k} size={25} stroke={current.split(':')[0] === k ? 2.2 : 1.8} />
               {k === 'cart' && cartCount > 0 && <span className="dot">{cartCount}</span>}
             </span>
             {l}

@@ -18,9 +18,9 @@ export function Thumb({ p, className = 'thumb' }) {
 export function Stepper({ value, onChange, label = '' }) {
   return (
     <div className="stepper">
-      <button aria-label={`${label} −`} onClick={() => onChange(value - 1)}><Icon name="minus" size={18} stroke={2.4} /></button>
+      <button aria-label={`${label} −`} onClick={() => onChange(value - 1)}><Icon name="minus" size={16} stroke={2.2} /></button>
       <span aria-live="polite">{value}</span>
-      <button aria-label={`${label} +`} onClick={() => onChange(value + 1)}><Icon name="plus" size={18} stroke={2.4} /></button>
+      <button aria-label={`${label} +`} onClick={() => onChange(value + 1)}><Icon name="plus" size={16} stroke={2.2} /></button>
     </div>
   );
 }
@@ -28,8 +28,8 @@ export function Stepper({ value, onChange, label = '' }) {
 function SkeletonGrid() {
   return (
     <>
-      <div className="skel" style={{ height: 44, width: '55%' }} />
-      <div className="skel" style={{ height: 50 }} />
+      <div className="skel" style={{ height: 41, width: '45%', margin: '4px 4px 10px' }} />
+      <div className="skel" style={{ height: 36, marginBottom: 60 }} />
       <div className="pgrid">{[0, 1, 2, 3].map((i) => <div key={i} className="skel" style={{ height: 250 }} />)}</div>
     </>
   );
@@ -55,38 +55,32 @@ export default function Products({ c, goCart, goBigOrder }) {
 
   return (
     <>
-      <header className="top-bar">
-        <div className="brand-row">
-          <span className="logo" aria-hidden="true">SP</span>
-          <div style={{ minWidth: 0 }}>
-            <h1 className="h-title">{t('catalog')}</h1>
-            <span className="tg-hint">{t('catalog_sub')}</span>
-          </div>
-        </div>
-      </header>
+      <h1 className="ios-title">{t('catalog')}</h1>
 
-      <div className="search-box">
-        <Icon name="search" size={20} />
-        <input className="input" type="search" placeholder={t('search')} aria-label={t('search')} value={q} onChange={(e) => setQ(e.target.value)} />
-      </div>
+      <label className="search-box">
+        <Icon name="search" size={17} stroke={2.4} />
+        <input type="search" placeholder={t('search')} aria-label={t('search')} value={q} onChange={(e) => setQ(e.target.value)} />
+      </label>
 
       <div className="chips" role="group" aria-label={t('tab_products')}>
         {forms.map((v) => (
-          <button key={v} className={`chip ${v ? formClass(v) : ''} ${form === v ? 'on' : ''}`} aria-pressed={form === v} onClick={() => setForm(v)}>
-            {v && <span className="dot-c" aria-hidden="true" />}{v ? t(`f_${v}`) : t('all')}
+          <button key={v} className={`chip ${form === v ? 'on' : ''}`} aria-pressed={form === v} onClick={() => setForm(v)}>
+            {v ? t(`f_${v}`) : t('all')}
           </button>
         ))}
       </div>
 
       {!needle && !form && goBigOrder && (
-        <section className="promo">
-          <b>{t('promo_title')}</b>
-          <span>{t('promo_sub')}</span>
-          <button className="promo-btn" onClick={goBigOrder}>{t('promo_btn')} <Icon name="arrowRight" size={16} stroke={2.2} /></button>
-          <div className="promo-art f-sirop" aria-hidden="true"><FormArt form="sirop" /></div>
-        </section>
+        <button className="ios-row ios-group promo-row" onClick={goBigOrder}>
+          <span className="ios-icon lg bg-amber" aria-hidden="true"><Icon name="box" size={22} stroke={2.1} /></span>
+          <span className="ios-body">
+            <span className="ios-label"><b>{t('promo_title')}</b><span>{t('promo_btn')}</span></span>
+            <Icon name="chevron" size={16} stroke={2.4} className="ios-chev" />
+          </span>
+        </button>
       )}
 
+      <h2 className="ios-head" style={{ marginTop: 24 }}>{t('tab_products')} · {items.length}</h2>
       {!items.length ? (
         <div className="tg-card empty">
           <div className="empty-ic"><Icon name="search" size={32} /></div>
@@ -95,27 +89,25 @@ export default function Products({ c, goCart, goBigOrder }) {
       ) : (
         <div className="pgrid">
           {items.map((p) => (
-            <article key={p.id} className={`pcard ${formClass(p.form)}`}>
+            <article key={p.id} className={`pcard ${formClass(p.form)}${p.in_stock ? '' : ' out'}`}>
               <button className="pimg-btn" onClick={() => setOpen(p)} aria-label={`${tx(p.name)} — ${t('details')}`}>
                 <Thumb p={p} className="pimg" />
-                {p.in_stock
-                  ? (FORMS.includes(p.form) && p.form ? <span className="tag">{t(`f_${p.form}`)}</span> : null)
-                  : <span className="tag out">{t('out_of_stock')}</span>}
+                {!p.in_stock && <span className="tag">{t('out_of_stock')}</span>}
               </button>
               <div className="pbody">
                 <b className="pname">{tx(p.name)}</b>
                 <span className="tg-hint">{tx(p.volume)}</span>
                 {qty(p.id) ? (
                   <>
-                    <span className="price" style={{ fontSize: 15, marginTop: 'auto', paddingTop: 6 }}>{money(p.retail_price)}<small>{t('sum')}</small></span>
-                    <div className="pfoot" style={{ marginTop: 0, paddingTop: 6 }}><Stepper value={qty(p.id)} label={tx(p.name)} onChange={(v) => c.set('piece', p.id, v)} /></div>
+                    <span className="price" style={{ marginTop: 'auto', paddingTop: 6 }}>{money(p.retail_price)}<small>{t('sum')}</small></span>
+                    <div style={{ paddingTop: 8 }}><Stepper value={qty(p.id)} label={tx(p.name)} onChange={(v) => c.set('piece', p.id, v)} /></div>
                   </>
 
                 ) : (
                   <div className="pfoot">
                     <span className="price">{money(p.retail_price)}<small>{t('sum')}</small></span>
                     <button className="add-fab" disabled={!p.in_stock} onClick={() => add(p)} aria-label={`${tx(p.name)} — ${t('add')}`}>
-                      <Icon name="plus" size={20} stroke={2.4} />
+                      <Icon name="plus" size={16} stroke={2.6} />
                     </button>
                   </div>
                 )}
@@ -126,11 +118,10 @@ export default function Products({ c, goCart, goBigOrder }) {
       )}
 
       {count > 0 && (
-        <div className="main-btn">
+        <div className="main-btn clear">
           <button className="cart-bar" onClick={goCart}>
-            <span className="cb-count">{count}</span>
-            <span className="cb-text"><small>{t('your_cart')}</small><b className="price">{money(cartTotal)} <small style={{ color: 'inherit', opacity: .7 }}>{t('sum')}</small></b></span>
-            <span className="cb-go">{t('tab_cart')} <Icon name="arrowRight" size={18} stroke={2.2} /></span>
+            <span className="cb-text"><small>{t('in_cart', { n: count })}</small><b>{money(cartTotal)} {t('sum')}</b></span>
+            <span className="cb-go">{t('go_cart_btn')}</span>
           </button>
         </div>
       )}
@@ -150,23 +141,23 @@ function ProductSheet({ p, qty, onClose, onAdd, onSet }) {
     <div className="sheet-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={tx(p.name)}>
         <div className="grab" aria-hidden="true" />
+        <div className="row between gap12" style={{ alignItems: 'center', marginTop: 4 }}>
+          <h2>{tx(p.name)}</h2>
+          <button className="x" aria-label={t('close')} onClick={onClose}><Icon name="close" size={14} stroke={2.6} /></button>
+        </div>
         <Thumb p={p} className="pimg big" />
-        <div className="row between gap12" style={{ alignItems: 'flex-start' }}>
-          <h2 style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-.02em', lineHeight: 1.25 }}>{tx(p.name)}</h2>
-          <button className="x" aria-label={t('close')} onClick={onClose}><Icon name="close" size={18} stroke={2.2} /></button>
+        <div className="ios-group">
+          {FORMS.includes(p.form) && p.form && <div className="ios-row plain"><span className="ios-label">{t('form')}</span><span className="ios-value">{t(`f_${p.form}`)}</span></div>}
+          {p.volume && <div className="ios-row plain"><span className="ios-label">{t('volume')}</span><span className="ios-value">{tx(p.volume)}</span></div>}
+          <div className="ios-row plain"><span className="ios-label">{t('in_block')}</span><span className="ios-value">{t('n_pcs', { n: p.pack_size })}</span></div>
         </div>
-        <div className="meta">
-          {FORMS.includes(p.form) && p.form && <span>{t(`f_${p.form}`)}</span>}
-          {p.volume && <span>{tx(p.volume)}</span>}
-          <span>{t('per_block', { n: p.pack_size })}</span>
-        </div>
-        {p.description && <p style={{ margin: 0, lineHeight: 1.55, color: 'var(--text-2)' }}>{tx(p.description)}</p>}
+        {p.description && <p>{tx(p.description)}</p>}
+        <span className="note">{t('bfq_note')}</span>
         <div className="buy">
-          <span className="price" style={{ fontSize: 22 }}>{money(p.retail_price)}<small>{t('sum')}</small></span>
+          <span className="col"><span className="tg-hint">{t('price_label')}</span><b className="price" style={{ fontSize: 22, fontWeight: 700 }}>{money(p.retail_price)} {t('sum')}</b></span>
           {qty ? <Stepper value={qty} label={tx(p.name)} onChange={onSet} />
-            : <Button disabled={!p.in_stock} onClick={onAdd}>{p.in_stock ? <><Icon name="plus" size={18} stroke={2.4} />{t('add')}</> : t('out_of_stock')}</Button>}
+            : <Button disabled={!p.in_stock} onClick={onAdd}>{p.in_stock ? t('add_to_cart') : t('out_of_stock')}</Button>}
         </div>
-        <div className="note"><Icon name="info" size={16} />{t('bfq_note')}</div>
       </div>
     </div>
   );

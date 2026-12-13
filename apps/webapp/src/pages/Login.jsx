@@ -41,45 +41,30 @@ export default function Login() {
     });
   };
 
-  const steps = [['phone', 'step1', ''], ['products', 'step2', 'c-blue'], ['card', 'step3', 'c-amber']];
-
   return (
     <div className="welcome">
-      <div className="welcome-top">
-        <div className="brand-row">
-          <span className="logo" aria-hidden="true">SP</span>
-          <b style={{ fontSize: 16 }}>San Industry Pharm</b>
-        </div>
-        <div className="welcome-arts" aria-hidden="true">
-          <div className="art-box f-tomchi"><FormArt form="tomchi" /></div>
-          <div className="art-box f-sirop"><FormArt form="sirop" /></div>
-        </div>
-        <h1>{t('welcome_title')}</h1>
-        <p>{t('welcome_sub')}</p>
-      </div>
+      <span className="logo" aria-hidden="true">SP</span>
+      <h1>{t('welcome_title')}</h1>
+      <p>{t('welcome_sub')}</p>
 
-      <div className="welcome-body">
-        <div className="tg-card col gap16">
-          <div className="steps">
-            {steps.map(([ic, k, tone]) => (
-              <div key={k}><span className={`micon ${tone}`}><Icon name={ic} size={20} /></span>{t(k)}</div>
-            ))}
+      <h2 className="ios-head" style={{ marginTop: 36 }}>{t('login_title')}</h2>
+      <div className="ios-group">
+        {[['phone', 'step1', 'bg-tint'], ['products', 'step2', 'bg-blue'], ['card', 'step3', 'bg-amber']].map(([ic, k, bg]) => (
+          <div key={k} className="ios-row">
+            <span className={`ios-icon ${bg}`} aria-hidden="true"><Icon name={ic} size={17} stroke={2.2} /></span>
+            <span className="ios-body"><span className="ios-label" style={{ fontSize: 15 }}>{t(k)}</span></span>
           </div>
-        </div>
-
-        <div className="tg-card col gap12">
-          <b style={{ fontSize: 16 }}>{t('login_title')}</b>
-          {inTelegram ? (
-            <>
-              <span className="tg-hint" style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}><Icon name="shield" size={18} style={{ flex: 'none', color: 'var(--brand)' }} />{t('login_hint')}</span>
-              {err && <div className="alert alert-bad">{err}</div>}
-              <Button disabled={busy} onClick={share}><Icon name="phone" size={18} />{busy ? t('checking') : t('share_phone')}</Button>
-            </>
-          ) : (
-            <div className="alert alert-bad">{t('open_in_tg')}</div>
-          )}
-        </div>
+        ))}
       </div>
+      {inTelegram ? (
+        <>
+          <p className="ios-foot">{t('login_hint')}</p>
+          {err && <div className="alert alert-bad" style={{ marginTop: 16 }}>{err}</div>}
+          <Button disabled={busy} onClick={share}>{busy ? t('checking') : t('share_phone')}</Button>
+        </>
+      ) : (
+        <div className="alert alert-bad" style={{ marginTop: 16 }}>{t('open_in_tg')}</div>
+      )}
     </div>
   );
 }

@@ -58,6 +58,10 @@ const uz = {
   big_privacy: "Ma'lumotlaringiz faqat sotuv bo'limiga yuboriladi.", big_need: 'Ism, telefon, viloyat va summani kiriting',
   big_min: "Summa kamida 100 000 so'm bo'lsin", big_sent: "So'rovingiz yuborildi", amount: 'Summa',
   big_sent_hint: "Menejerimiz tez orada siz bilan bog'lanib, maxsus narx taklif qiladi.", back_catalog: 'Katalogga qaytish',
+  in_cart: 'Savatda {n} ta mahsulot', go_cart_btn: "Savatga o'tish", form: 'Shakli', volume: 'Hajmi', in_block: 'Blokda', n_pcs: '{n} dona',
+  price_label: 'Narxi', add_to_cart: "Savatga qo'shish", delivery: 'Yetkazish', optional: 'Ixtiyoriy',
+  orders_active_one: 'Faol buyurtma', stages_hint: 'Holatlar: Qabul qilindi → Tayyorlanmoqda → Chiqarib yuborildi → Yetkazildi.',
+  big_order_short: "Ko'proq buyurtma", big_order_short_sub: 'Katta hajm uchun maxsus narx', back_profile: 'Profilga qaytish', contact_info: "Aloqa ma'lumotlari",
   welcome_title: "Sog'liq uchun mahsulotlar — bir necha bosishda", welcome_sub: "San Industry Pharm rasmiy Telegram do'koni",
   step1: "Raqamingizni ulashing — Telegram tasdiqlaydi", step2: 'Katalogdan kerakli mahsulotni tanlang', step3: "Click, Payme yoki naqd to'lang",
   settings: 'Sozlamalar'
@@ -115,6 +119,10 @@ const ru = {
   big_privacy: 'Данные получит только отдел продаж.', big_need: 'Укажите имя, телефон, область и сумму',
   big_min: 'Сумма — не меньше 100 000 сум', big_sent: 'Заявка отправлена', amount: 'Сумма',
   big_sent_hint: 'Менеджер скоро свяжется с вами и предложит специальную цену.', back_catalog: 'Вернуться в каталог',
+  in_cart: 'В корзине товаров: {n}', go_cart_btn: 'В корзину', form: 'Форма', volume: 'Объём', in_block: 'В блоке', n_pcs: '{n} шт.',
+  price_label: 'Цена', add_to_cart: 'В корзину', delivery: 'Доставка', optional: 'Необязательно',
+  orders_active_one: 'Активный заказ', stages_hint: 'Статусы: Принят → Готовится → Отправлен → Доставлен.',
+  big_order_short: 'Заказать больше', big_order_short_sub: 'Специальная цена на крупный объём', back_profile: 'Вернуться в профиль', contact_info: 'Контактные данные',
   welcome_title: 'Товары для здоровья — в пару касаний', welcome_sub: 'Официальный Telegram-магазин San Industry Pharm',
   step1: 'Поделитесь номером — Telegram подтвердит', step2: 'Выберите нужные товары в каталоге', step3: 'Оплатите через Click, Payme или наличными',
   settings: 'Настройки'

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Field, Input, Spinner, Textarea, money, phone as fmtPhone, useAction } from '@farm/shared';
+import { Button, Spinner, money, phone as fmtPhone, useAction } from '@farm/shared';
 import { api, tg } from '../api.js';
 import { useT } from '../i18n.js';
 import { Icon } from '../icons.jsx';
@@ -20,7 +20,13 @@ export function cartLines(products, items, mode) {
 }
 const openPay = (url) => (tg?.openLink ? tg.openLink(url) : window.open(url, '_blank'));
 
-const PAY_ICON = { click: <b style={{ fontSize: 15 }}>C</b>, payme: <b style={{ fontSize: 15 }}>P</b>, cash: <Icon name="cash" size={18} />, bank: <Icon name="bank" size={18} /> };
+const PAY = [
+  ['click', 'Click', 'bg-blue', <b key="c">C</b>],
+  ['payme', 'Payme', 'bg-teal', <b key="p">P</b>],
+  ['cash', null, 'bg-green', <Icon key="n" name="cash" size={17} stroke={2.2} />],
+  ['bank', null, 'bg-gray', <Icon key="b" name="bank" size={17} stroke={2.2} />]
+];
+const CHECK = <svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m1.5 7.5 4.5 4.5L14.5 1.5" /></svg>;
 
 export default function Cart({ c, user, goProducts, goOrders }) {
   const { t, tx } = useT();
@@ -33,21 +39,23 @@ export default function Cart({ c, user, goProducts, goOrders }) {
 
   if (products.loading || !products.data) return <Spinner />;
   if (done) return (
-    <div className="tg-card empty" style={{ marginTop: 24 }}>
-      <div className="ok-ring" aria-hidden="true"><Icon name="check" size={38} stroke={2.6} /></div>
-      <b>{t('order_ok', { n: done.number })}</b>
-      <span className="tg-hint" style={{ maxWidth: 280 }}>{t('order_ok_hint')}</span>
-      <Button onClick={goOrders}>{t('my_orders')}</Button>
-      <Button variant="ghost" onClick={() => setDone(null)} style={{ minWidth: 220 }}>{t('tab_cart')}</Button>
+    <div className="done-screen">
+      <div className="ok-ring" aria-hidden="true"><Icon name="check" size={44} stroke={2.8} /></div>
+      <h1>{t('order_ok', { n: done.number })}</h1>
+      <p>{t('order_ok_hint')}</p>
+      <div className="done-actions" style={{ alignSelf: 'stretch' }}>
+        <Button onClick={goOrders}>{t('my_orders')}</Button>
+        <Button variant="ghost" onClick={() => setDone(null)}>{t('tab_cart')}</Button>
+      </div>
     </div>
   );
   if (!hasPiece && !hasBlock) return (
     <>
-      <h1 className="h-title" style={{ paddingTop: 6 }}>{t('tab_cart')}</h1>
-      <div className="tg-card empty">
-        <div className="empty-ic"><Icon name="cart" size={34} /></div>
+      <h1 className="ios-title">{t('tab_cart')}</h1>
+      <div className="empty">
+        <div className="empty-ic"><Icon name="cart" size={30} /></div>
         <b>{t('cart_empty')}</b>
-        <span className="tg-hint">{t('cart_empty_hint')}</span>
+        <span className="tg-hint" style={{ fontSize: 15 }}>{t('cart_empty_hint')}</span>
         <Button onClick={goProducts}>{t('to_products')}</Button>
       </div>
     </>
@@ -71,52 +79,55 @@ export default function Cart({ c, user, goProducts, goOrders }) {
 
   return (
     <>
-      <div className="sec-head" style={{ paddingTop: 6 }}>
-        <h1 className="h-title">{t('tab_cart')}</h1>
+      <div className="ios-title-row">
+        <h1 className="ios-title">{t('tab_cart')}</h1>
         <span className="tg-hint">{c.count(m)} {m === 'block' ? t('blocks') : t('pcs')}</span>
       </div>
 
       {hasPiece && hasBlock && (
-        <div className="seg" role="group" aria-label={t('tab_cart')}>
-          <button className={m === 'piece' ? 'on' : ''} aria-pressed={m === 'piece'} onClick={() => setMode('piece')}>{t('retail')} · {c.count('piece')}</button>
-          <button className={m === 'block' ? 'on' : ''} aria-pressed={m === 'block'} onClick={() => setMode('block')}>{t('wholesale')} · {c.count('block')}</button>
+        <div className="seg" role="radiogroup" aria-label={t('tab_cart')}>
+          <button role="radio" className={m === 'piece' ? 'on' : ''} aria-checked={m === 'piece'} onClick={() => setMode('piece')}>{t('retail')} · {c.count('piece')}</button>
+          <button role="radio" className={m === 'block' ? 'on' : ''} aria-checked={m === 'block'} onClick={() => setMode('block')}>{t('wholesale')} · {c.count('block')}</button>
         </div>
       )}
 
-      <div className="tg-card tg-list">
+      <h2 className="ios-head" style={{ marginTop: 22 }}>{t('tab_products')}</h2>
+      <div className="ios-group">
         {lines.map((l) => (
-          <div key={l.p.id} className="tg-row">
+          <div key={l.p.id} className="cart-line">
             <Thumb p={l.p} />
-            <div className="col grow gap4" style={{ minWidth: 0 }}>
+            <div className="col grow" style={{ minWidth: 0, gap: 1 }}>
               <span className="lname">{tx(l.p.name)}</span>
               <span className="tg-hint">{m === 'block' ? `${l.q} ${t('blocks')} · ${l.units} ${t('pcs')}` : `${l.q} ${t('pcs')}`} × {money(l.unit)}</span>
-              <span className="price" style={{ fontSize: 15 }}>{money(l.total)}<small>{t('sum')}</small></span>
+              <b className="price" style={{ fontSize: 15, marginTop: 2 }}>{money(l.total)} {t('sum')}</b>
             </div>
             <Stepper value={l.q} label={tx(l.p.name)} onChange={(v) => c.set(m, l.p.id, v)} />
           </div>
         ))}
-        <div className="sum-row total"><span>{t('total')}</span><span className="price">{money(total)}<small>{t('sum')}</small></span></div>
+        <div className="total-row"><span>{t('total')}</span><span className="price">{money(total)} {t('sum')}</span></div>
       </div>
 
-      <div className="tg-card col gap12">
-        <h2 className="h-sec">{t('checkout')}</h2>
-        <Field label={t('name_or_pharmacy')}><Input value={f.contact_name} onChange={set('contact_name')} /></Field>
-        <Field label={t('phone')}><Input value={fmtPhone(user.phone)} disabled /></Field>
-        <Field label={t('address')}><Input value={f.address} onChange={set('address')} placeholder={t('address_ph')} /></Field>
-        <Field label={t('comment')}><Textarea rows={2} value={f.comment} onChange={set('comment')} /></Field>
+      <h2 className="ios-head">{t('delivery')}</h2>
+      <div className="ios-group">
+        <label className="ios-field"><span>{t('name')}</span><input value={f.contact_name} onChange={set('contact_name')} autoComplete="name" /></label>
+        <label className="ios-field"><span>{t('phone')}</span><input value={fmtPhone(user.phone)} disabled /></label>
+        <label className="ios-field"><span>{t('address')}</span><input value={f.address} onChange={set('address')} placeholder={t('address_ph')} autoComplete="street-address" /></label>
+        <label className="ios-field"><span>{t('comment')}</span><input value={f.comment} onChange={set('comment')} placeholder={t('optional')} /></label>
       </div>
 
-      <div className="tg-card col gap12">
-        <h2 className="h-sec">{t('payment')}</h2>
-        <div className="pay-grid" role="radiogroup" aria-label={t('payment')}>
-          {[['click', 'Click'], ['payme', 'Payme'], ['cash', t('cash')], ['bank', t('bank')]].map(([v, l]) => (
-            <button key={v} role="radio" aria-checked={f.payment_method === v} className={f.payment_method === v ? 'pay-opt on' : 'pay-opt'} onClick={() => setF({ ...f, payment_method: v })}>
-              <span className="pi" aria-hidden="true">{PAY_ICON[v]}</span>{l}
-            </button>
-          ))}
-        </div>
-        <div className="note-box"><Icon name="truck" size={18} />{t('delivery_note')}</div>
+      <h2 className="ios-head">{t('payment')}</h2>
+      <div className="ios-group" role="radiogroup" aria-label={t('payment')}>
+        {PAY.map(([v, label, bg, icon]) => (
+          <button key={v} role="radio" aria-checked={f.payment_method === v} className="ios-row" onClick={() => setF({ ...f, payment_method: v })}>
+            <span className={`ios-icon ${bg}`} aria-hidden="true">{icon}</span>
+            <span className="ios-body">
+              <span className="ios-label">{label || t(v)}</span>
+              <span className="ios-check">{f.payment_method === v && CHECK}</span>
+            </span>
+          </button>
+        ))}
       </div>
+      <p className="ios-foot">{t('delivery_note')}</p>
 
       <div className="main-btn"><Button disabled={busy} onClick={submit}>{['click', 'payme'].includes(f.payment_method) ? t('pay') : t('place_order')} · {money(total)} {t('sum')}</Button></div>
     </>

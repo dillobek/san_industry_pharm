@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Button, Field, Input, Select, phone as fmtPhone, useAction } from '@farm/shared';
+import { Button, phone as fmtPhone, useAction } from '@farm/shared';
 import { api, tg } from '../api.js';
 import { LANGS, useT } from '../i18n.js';
 import { Icon } from '../icons.jsx';
@@ -12,6 +12,10 @@ export const REGIONS = [
   'Navoiy', 'Qashqadaryo', "Qoraqalpog'iston", 'Samarqand', 'Sirdaryo', 'Surxondaryo'
 ];
 const QUICK = [5, 10, 25, 50, 100];
+const CHECK = <svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m1.5 7.5 4.5 4.5L14.5 1.5" /></svg>;
+const Chev = () => <Icon name="chevron" size={16} stroke={2.4} className="ios-chev" />;
+const initials = (n) => (n || '?').trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('');
+
 
 /** Telegram "Orqaga" tugmasi ichki sahifalarda */
 function useBack(onBack) {
@@ -30,59 +34,61 @@ export default function Profile({ user, initial, goProducts }) {
 
   const changeLang = (l) => { setLang(l); api.patch('/webapp/profile', { lang: l }).catch(() => {}); };
 
-  if (view === 'big') return <Sub title={t('big_order')} onBack={back}><BigOrder user={user} goProducts={goProducts} goProfile={back} /></Sub>;
+  if (view === 'big') return <Sub title={t('big_order_short')} backLabel={t('tab_profile')} onBack={back}><BigOrder user={user} goProducts={goProducts} goProfile={back} /></Sub>;
 
   const roleLabel = user.role === 'customer' ? t('role_customer') : user.role_name;
   return (
     <>
-      <section className="hero">
-        <div className="row gap12">
-          <div className="avatar" aria-hidden="true">{(user.full_name || '?').trim().charAt(0).toUpperCase()}</div>
-          <div className="col grow gap4">
-            <b style={{ fontSize: 19, letterSpacing: '-.015em' }}>{tx(user.full_name) || '—'}</b>
-            <span className="soft" style={{ fontSize: 14 }}>{fmtPhone(user.phone)}</span>
+      <h1 className="ios-title">{t('tab_profile')}</h1>
+      <div className="ios-group">
+        <div className="me-row">
+          <div className="avatar" aria-hidden="true">{initials(tx(user.full_name))}</div>
+          <div className="col grow" style={{ gap: 2, minWidth: 0 }}>
+            <b>{tx(user.full_name) || '—'}</b>
+            <span className="tg-hint" style={{ fontSize: 15 }}>{fmtPhone(user.phone)}{roleLabel ? ` · ${roleLabel}` : ''}</span>
           </div>
         </div>
-        {roleLabel && <span className="role-pill"><i aria-hidden="true" />{roleLabel}</span>}
-      </section>
-
-      <button className="big-cta" onClick={() => setView('big')}>
-        <span className="big-cta-ic" aria-hidden="true"><Icon name="box" size={22} stroke={2} /></span>
-        <span className="col grow" style={{ gap: 3 }}><b>{t('big_order')}</b><span>{t('big_order_sub')}</span></span>
-        <Icon name="chevron" size={20} stroke={2.2} />
-      </button>
-
-      <div className="tg-card col gap12">
-        <div className="row gap12"><span className="micon c-blue"><Icon name="globe" size={20} /></span><b style={{ fontSize: 15 }}>{t('language')}</b></div>
-        <div className="seg on-card" role="radiogroup" aria-label={t('language')}>
-          {LANGS.map(([k, l]) => <button key={k} role="radio" aria-checked={lang === k} className={lang === k ? 'on' : ''} onClick={() => changeLang(k)}>{l}</button>)}
-        </div>
       </div>
 
-      <div className="tg-card tg-list menu">
-        <MenuRow icon="chat" tone="c-teal" title={t('support')} sub="@San_industry_pharm" onClick={() => openLink(SUPPORT)} />
+      <div className="ios-group gap-top">
+        <button className="ios-row" onClick={() => setView('big')} style={{ minHeight: 60 }}>
+          <span className="ios-icon bg-amber" aria-hidden="true"><Icon name="box" size={18} stroke={2.2} /></span>
+          <span className="ios-body" style={{ minHeight: 60 }}>
+            <span className="ios-label">{t('big_order')}<span>{t('big_order_short_sub')}</span></span>
+            <Chev />
+          </span>
+        </button>
       </div>
+      <p className="ios-foot">{t('big_intro')}</p>
+
+      <h2 className="ios-head">{t('language')}</h2>
+      <div className="ios-group" role="radiogroup" aria-label={t('language')}>
+        {LANGS.map(([k, l]) => (
+          <button key={k} role="radio" aria-checked={lang === k} className="ios-row" onClick={() => changeLang(k)}>
+            <span className="ios-body"><span className="ios-label">{l}</span><span className="ios-check">{lang === k && CHECK}</span></span>
+          </button>
+        ))}
+      </div>
+
+      <div className="ios-group gap-top">
+        <button className="ios-row" onClick={() => openLink(SUPPORT)}>
+          <span className="ios-icon bg-teal" aria-hidden="true"><Icon name="chat" size={17} stroke={2.2} /></span>
+          <span className="ios-body"><span className="ios-label">{t('support')}</span><span className="ios-value">Telegram</span><Chev /></span>
+        </button>
+      </div>
+      <p className="ios-foot" style={{ textAlign: 'center', marginTop: 22 }}>San Industry Pharm</p>
     </>
   );
 }
 
-function MenuRow({ icon, tone = '', title, sub, onClick }) {
-  return (
-    <button className="tg-row menu-row" onClick={onClick}>
-      <span className={`micon ${tone}`} aria-hidden="true"><Icon name={icon} size={20} /></span>
-      <span className="col grow" style={{ gap: 2 }}><b>{title}</b>{sub && <span className="tg-hint">{sub}</span>}</span>
-      <Icon name="chevron" size={18} className="chev" />
-    </button>
-  );
-}
-
-function Sub({ title, onBack, children }) {
+function Sub({ title, backLabel, onBack, children }) {
   return (
     <>
-      <div className="sub-head">
-        <button className="icon-round" onClick={onBack} aria-label="←"><Icon name="back" size={20} stroke={2.2} /></button>
+      <header className="ios-nav">
+        <button onClick={onBack}><Icon name="back" size={22} stroke={2.4} />{backLabel}</button>
         <h1>{title}</h1>
-      </div>
+        <span />
+      </header>
       {children}
     </>
   );
@@ -109,49 +115,57 @@ function BigOrder({ user, goProducts, goProfile }) {
   });
 
   if (sent) return (
-    <>
-      <div className="tg-card empty big-sent">
-        <div className="ok-ring" aria-hidden="true"><Icon name="check" size={38} stroke={2.6} /></div>
-        <b style={{ fontSize: 20 }}>{t('big_sent')}</b>
-        <span className="tg-hint" style={{ maxWidth: 280 }}>{t('big_sent_hint')}</span>
-        <div className="kv">
-          <div><span>{t('name')}</span><b>{sent.full_name}</b></div>
-          <div><span>{t('phone')}</span><b>{sent.phone}</b></div>
-          <div><span>{t('big_region')}</span><b>{tx(sent.region)}</b></div>
-          <div><span>{t('amount')}</span><b>{fmtAmount(sent.amount)} {t('sum')}</b></div>
-        </div>
+    <div className="done-screen">
+      <div className="ok-ring" aria-hidden="true"><Icon name="check" size={44} stroke={2.8} /></div>
+      <h1>{t('big_sent')}</h1>
+      <p>{t('big_sent_hint')}</p>
+      <div className="ios-group" style={{ alignSelf: 'stretch', marginTop: 28, textAlign: 'left' }}>
+        <div className="ios-row plain"><span className="ios-label">{t('name')}</span><span className="ios-value">{sent.full_name}</span></div>
+        <div className="ios-row plain"><span className="ios-label">{t('phone')}</span><span className="ios-value">{sent.phone}</span></div>
+        <div className="ios-row plain"><span className="ios-label">{t('big_region')}</span><span className="ios-value">{tx(sent.region)}</span></div>
+        <div className="ios-row plain"><span className="ios-label">{t('amount')}</span><b className="price">{fmtAmount(sent.amount)} {t('sum')}</b></div>
       </div>
-      <Button onClick={goProducts}>{t('back_catalog')}</Button>
-      <Button variant="ghost" onClick={goProfile}>{t('tab_profile')}</Button>
-    </>
+      <div className="done-actions" style={{ alignSelf: 'stretch' }}>
+        <Button onClick={goProducts}>{t('back_catalog')}</Button>
+        <Button variant="ghost" onClick={goProfile}>{t('back_profile')}</Button>
+      </div>
+    </div>
   );
 
   return (
     <>
-      <div className="info-banner"><span className="micon"><Icon name="sparkle" size={20} /></span><span>{t('big_intro')}</span></div>
-      <div className="tg-card col gap12">
-        <Field label={t('name')}><Input value={f.full_name} onChange={set('full_name')} autoComplete="name" /></Field>
-        <Field label={t('phone')}><Input value={f.phone} onChange={set('phone')} inputMode="tel" autoComplete="tel" placeholder="+998 90 123 45 67" /></Field>
-        <Field label={t('big_region')}>
-          <Select value={f.region} onChange={set('region')} options={[{ value: '', label: t('region_ph') }, ...REGIONS.map((r) => ({ value: r, label: tx(r) }))]} />
-        </Field>
-        <Field label={t('big_amount')}>
-          <div className="sum-input">
-            <Input value={fmtAmount(f.amount)} inputMode="numeric" placeholder="25 000 000"
-              onChange={(e) => setF({ ...f, amount: e.target.value.replace(/\D/g, '').slice(0, 12) })} />
-            <span>{t('sum')}</span>
-          </div>
-        </Field>
-        <div className="chips" role="group" aria-label={t('big_amount')}>
+      <h2 className="ios-head">{t('contact_info')}</h2>
+      <div className="ios-group">
+        <label className="ios-field"><span>{t('name')}</span><input value={f.full_name} onChange={set('full_name')} autoComplete="name" /></label>
+        <label className="ios-field"><span>{t('phone')}</span><input value={f.phone} onChange={set('phone')} inputMode="tel" autoComplete="tel" placeholder="+998 90 123 45 67" /></label>
+        <label className="ios-field">
+          <span>{t('big_region')}</span>
+          <select className={f.region ? 'set' : ''} value={f.region} onChange={set('region')}>
+            <option value="">{t('region_ph')}</option>
+            {REGIONS.map((r) => <option key={r} value={r}>{tx(r)}</option>)}
+          </select>
+          <Icon name="updown" size={14} stroke={2} className="ios-chev" />
+        </label>
+      </div>
+
+      <h2 className="ios-head">{t('big_amount')}</h2>
+      <div className="ios-group amount-box">
+        <label className="amount-input">
+          <input value={fmtAmount(f.amount)} inputMode="numeric" placeholder="0" aria-label={t('big_amount')}
+            onChange={(e) => setF({ ...f, amount: e.target.value.replace(/\D/g, '').slice(0, 12) })} />
+          <span>{t('sum')}</span>
+        </label>
+        <div className="seg" role="radiogroup" aria-label={t('big_amount')}>
           {QUICK.map((m) => {
             const v = String(m * 1_000_000);
-            return <button key={m} type="button" className={f.amount === v ? 'on' : ''} aria-pressed={f.amount === v}
-              onClick={() => setF({ ...f, amount: v })}>{m}{m === 100 ? '+' : ''} {t('mln')}</button>;
+            return <button key={m} type="button" role="radio" className={f.amount === v ? 'on' : ''} aria-checked={f.amount === v}
+              onClick={() => setF({ ...f, amount: v })}>{m === 100 ? '100+' : `${m} ${t('mln')}`}</button>;
           })}
         </div>
-        <span className="tg-hint row gap8"><Icon name="shield" size={16} />{t('big_privacy')}</span>
       </div>
-      <div className="main-btn"><Button disabled={busy || !ready} onClick={submit}><Icon name="send" size={18} />{t('send')}</Button></div>
+      <p className="ios-foot">{t('big_privacy')}</p>
+
+      <div className="main-btn"><Button disabled={busy || !ready} onClick={submit}>{t('send')}</Button></div>
     </>
   );
 }
