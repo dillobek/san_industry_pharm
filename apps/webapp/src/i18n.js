@@ -45,7 +45,7 @@ const uz = {
   login_title: 'Buyurtma berish uchun raqamingizni ulashing', login_hint: "Raqamingizni Telegram o'zi tasdiqlaydi — SMS kod kerak emas.",
   share_phone: 'Raqamni ulashish', checking: 'Tekshirilmoqda…', share_needed: 'Davom etish uchun raqamni ulashing',
   update_tg: 'Telegram ilovangizni yangilang', not_confirmed: "Raqam tasdiqlanmadi. Qaytadan urinib ko'ring.",
-  open_in_tg: 'Bu sahifa Telegram bot ichida ochiladi. Botga kirib "Katalog" tugmasini bosing.',
+  open_in_tg: 'Bu sahifa Telegram bot ichida ochiladi. Botga kirib /start bosing va «Do\'konni ochish» tugmasini bosing.',
 
   catalog: 'Katalog', catalog_sub: 'BFQ, vitaminlar va siroplar', your_cart: 'Savatingiz',
   promo_title: "Ko'p miqdorda olmoqchimisiz?", promo_sub: "So'rov qoldiring — menejer maxsus narx taklif qiladi", promo_btn: "So'rov qoldirish",
@@ -62,6 +62,8 @@ const uz = {
   price_label: 'Narxi', add_to_cart: "Savatga qo'shish", delivery: 'Yetkazish', optional: 'Ixtiyoriy',
   orders_active_one: 'Faol buyurtma', stages_hint: 'Holatlar: Qabul qilindi → Tayyorlanmoqda → Chiqarib yuborildi → Yetkazildi.',
   big_order_short: "Ko'proq buyurtma", big_order_short_sub: 'Katta hajm uchun maxsus narx', back_profile: 'Profilga qaytish', contact_info: "Aloqa ma'lumotlari",
+  my_info: "Ma'lumotlarim", big_order_menu: 'Katta hajmda buyurtma', appearance: "Ko'rinish", theme_auto: 'Avtomatik', theme_light: "Yorug'", theme_dark: "Qorong'i",
+  theme_hint: "Avtomatik — Telegram'dagi mavzuga moslashadi.", phone_locked: "Telefon raqami Telegram orqali tasdiqlangan, uni o'zgartirib bo'lmaydi.", save: 'Saqlash', saved: 'Saqlandi',
   welcome_title: "Sog'liq uchun mahsulotlar — bir necha bosishda", welcome_sub: "San Industry Pharm rasmiy Telegram do'koni",
   step1: "Raqamingizni ulashing — Telegram tasdiqlaydi", step2: 'Katalogdan kerakli mahsulotni tanlang', step3: "Click, Payme yoki naqd to'lang",
   settings: 'Sozlamalar'
@@ -106,7 +108,7 @@ const ru = {
   login_title: 'Поделитесь номером, чтобы оформлять заказы', login_hint: 'Номер подтверждает сам Telegram — SMS-код не нужен.',
   share_phone: 'Поделиться номером', checking: 'Проверяем…', share_needed: 'Чтобы продолжить, поделитесь номером',
   update_tg: 'Обновите приложение Telegram', not_confirmed: 'Номер не подтверждён. Попробуйте ещё раз.',
-  open_in_tg: 'Эта страница открывается внутри Telegram-бота. Откройте бота и нажмите «Каталог».',
+  open_in_tg: 'Эта страница открывается внутри Telegram-бота. Откройте бота, нажмите /start и затем кнопку «Do\'konni ochish».',
 
   catalog: 'Каталог', catalog_sub: 'БАДы, витамины и сиропы', your_cart: 'Ваша корзина',
   promo_title: 'Нужен большой объём?', promo_sub: 'Оставьте заявку — менеджер предложит специальную цену', promo_btn: 'Оставить заявку',
@@ -123,6 +125,8 @@ const ru = {
   price_label: 'Цена', add_to_cart: 'В корзину', delivery: 'Доставка', optional: 'Необязательно',
   orders_active_one: 'Активный заказ', stages_hint: 'Статусы: Принят → Готовится → Отправлен → Доставлен.',
   big_order_short: 'Заказать больше', big_order_short_sub: 'Специальная цена на крупный объём', back_profile: 'Вернуться в профиль', contact_info: 'Контактные данные',
+  my_info: 'Мои данные', big_order_menu: 'Крупный заказ', appearance: 'Оформление', theme_auto: 'Авто', theme_light: 'Светлая', theme_dark: 'Тёмная',
+  theme_hint: 'Авто — как в Telegram.', phone_locked: 'Номер подтверждён через Telegram, изменить его нельзя.', save: 'Сохранить', saved: 'Сохранено',
   welcome_title: 'Товары для здоровья — в пару касаний', welcome_sub: 'Официальный Telegram-магазин San Industry Pharm',
   step1: 'Поделитесь номером — Telegram подтвердит', step2: 'Выберите нужные товары в каталоге', step3: 'Оплатите через Click, Payme или наличными',
   settings: 'Настройки'

@@ -11,15 +11,10 @@ import Cart from './pages/Cart.jsx';
 import Profile from './pages/Profile.jsx';
 import Orders from './pages/Orders.jsx';
 import { Icon } from './icons.jsx';
+import { applyTheme } from './theme.js';
 
-/** Telegram yorug'/qorong'i mavzusi */
-function applyScheme() {
-  const dark = tg?.colorScheme ? tg.colorScheme === 'dark' : false;
-  document.documentElement.dataset.scheme = dark ? 'dark' : 'light';
-  try { tg?.setHeaderColor?.(dark ? '#0D1411' : '#F2F4F1'); tg?.setBackgroundColor?.(dark ? '#0D1411' : '#F2F4F1'); } catch { /* eski versiya */ }
-}
-applyScheme();
-tg?.onEvent?.('themeChanged', applyScheme);
+applyTheme();
+tg?.onEvent?.('themeChanged', applyTheme);
 
 const EMPTY = { piece: {}, block: {} };
 
@@ -81,7 +76,7 @@ function App() {
       {current === 'products' && <Products c={c} goCart={() => setTab('cart')} goBigOrder={() => setTab('profile:big')} />}
       {current === 'cart' && <Cart c={c} user={user} goProducts={() => setTab('products')} goOrders={() => setTab('orders')} />}
       {current === 'orders' && <Orders goProducts={() => setTab('products')} />}
-      {current.startsWith('profile') && <Profile key={current} user={user} initial={current.split(':')[1]} goProducts={() => setTab('products')} />}
+      {current.startsWith('profile') && <Profile key={current} user={user} onUser={setUser} initial={current.split(':')[1]} goProducts={() => setTab('products')} goOrders={() => setTab('orders')} />}
       <nav className="tabbar" aria-label="Bo'limlar">
         {tabs.map(([k, l]) => (
           <button key={k} className={current.split(':')[0] === k ? 'on' : ''} aria-current={current.split(':')[0] === k ? 'page' : undefined} onClick={() => setTab(k)}>

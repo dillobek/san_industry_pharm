@@ -3,6 +3,7 @@ import { Button, phone as fmtPhone, useAction } from '@farm/shared';
 import { api, tg } from '../api.js';
 import { LANGS, useT } from '../i18n.js';
 import { Icon } from '../icons.jsx';
+import { THEMES, getTheme, setTheme } from '../theme.js';
 
 const SUPPORT = 'https://t.me/San_industry_pharm';
 const openLink = (url) => (tg?.openLink ? tg.openLink(url) : window.open(url, '_blank'));
@@ -12,8 +13,6 @@ export const REGIONS = [
   'Navoiy', 'Qashqadaryo', "Qoraqalpog'iston", 'Samarqand', 'Sirdaryo', 'Surxondaryo'
 ];
 const QUICK = [5, 10, 25, 50, 100];
-const CHECK = <svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m1.5 7.5 4.5 4.5L14.5 1.5" /></svg>;
-const Chev = () => <Icon name="chevron" size={16} stroke={2.4} className="ios-chev" />;
 const initials = (n) => (n || '?').trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('');
 
 
@@ -26,57 +25,76 @@ function useBack(onBack) {
   }, [onBack]);
 }
 
-export default function Profile({ user, initial, goProducts }) {
+export default function Profile({ user, onUser, initial, goProducts, goOrders }) {
   const { t, tx, lang, setLang } = useT();
   const [view, setView] = useState(initial || null);
+  const [theme, setThemeState] = useState(getTheme);
   const back = view ? () => setView(null) : null;
   useBack(back);
+  useEffect(() => {
+    if (view) return undefined;
+    document.documentElement.classList.add('flat-page');
+    return () => document.documentElement.classList.remove('flat-page');
+  }, [view]);
 
   const changeLang = (l) => { setLang(l); api.patch('/webapp/profile', { lang: l }).catch(() => {}); };
+  const changeTheme = (v) => { setTheme(v); setThemeState(v); tg?.HapticFeedback?.selectionChanged?.(); };
 
   if (view === 'big') return <Sub title={t('big_order_short')} backLabel={t('tab_profile')} onBack={back}><BigOrder user={user} goProducts={goProducts} goProfile={back} /></Sub>;
+  if (view === 'me') return <Sub title={t('my_info')} backLabel={t('tab_profile')} onBack={back}><MyInfo user={user} onUser={onUser} onDone={back} /></Sub>;
 
-  const roleLabel = user.role === 'customer' ? t('role_customer') : user.role_name;
+  const photo = tg?.initDataUnsafe?.user?.photo_url;
+  return (
+    <div className="pf">
+      <header className="pf-head">
+        <div className="pf-avatar" aria-hidden="true">{photo ? <img src={photo} alt="" /> : initials(tx(user.full_name))}</div>
+        <h1>{tx(user.full_name) || '—'}</h1>
+      </header>
+
+      <div className="pf-list">
+        <label className="pf-row">
+          <span>{t('language')}</span>
+          <select className="pf-select" value={lang} onChange={(e) => changeLang(e.target.value)}>
+            {LANGS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+        </label>
+        <label className="pf-row">
+          <span>{t('appearance')}</span>
+          <select className="pf-select" value={theme} onChange={(e) => changeTheme(e.target.value)}>
+            {THEMES.map((k) => <option key={k} value={k}>{t(`theme_${k}`)}</option>)}
+          </select>
+        </label>
+        <button className="pf-row" onClick={goOrders}><span>{t('my_orders')}</span><PfChev /></button>
+        <button className="pf-row" onClick={() => setView('me')}><span>{t('my_info')}</span><PfChev /></button>
+        <button className="pf-row" onClick={() => setView('big')}><span>{t('big_order_menu')}</span><PfChev /></button>
+        <button className="pf-row" onClick={() => openLink(SUPPORT)}><span>{t('support')}</span><PfChev /></button>
+      </div>
+    </div>
+  );
+}
+
+const PfChev = () => <svg width="9" height="15" viewBox="0 0 9 15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m1.5 1.5 6 6-6 6" /></svg>;
+
+/** Ma'lumotlarim: ismni o'zgartirish; telefon Telegram orqali tasdiqlangan, o'zgarmaydi */
+function MyInfo({ user, onUser, onDone }) {
+  const { t } = useT();
+  const [name, setName] = useState(user.full_name || '');
+  const [run, busy] = useAction();
+  const changed = name.trim() !== (user.full_name || '') && name.trim().length >= 2;
+  const save = () => run(async () => {
+    const r = await api.patch('/webapp/profile', { full_name: name.trim() });
+    onUser?.({ ...user, full_name: name.trim(), ...(r?.user || {}) });
+    onDone();
+  }, t('saved'));
   return (
     <>
-      <h1 className="ios-title">{t('tab_profile')}</h1>
+      <h2 className="ios-head">{t('contact_info')}</h2>
       <div className="ios-group">
-        <div className="me-row">
-          <div className="avatar" aria-hidden="true">{initials(tx(user.full_name))}</div>
-          <div className="col grow" style={{ gap: 2, minWidth: 0 }}>
-            <b>{tx(user.full_name) || '—'}</b>
-            <span className="tg-hint" style={{ fontSize: 15 }}>{fmtPhone(user.phone)}{roleLabel ? ` · ${roleLabel}` : ''}</span>
-          </div>
-        </div>
+        <label className="ios-field"><span>{t('name')}</span><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={120} /></label>
+        <label className="ios-field"><span>{t('phone')}</span><input value={fmtPhone(user.phone)} disabled /></label>
       </div>
-
-      <div className="ios-group gap-top">
-        <button className="ios-row" onClick={() => setView('big')} style={{ minHeight: 60 }}>
-          <span className="ios-icon bg-amber" aria-hidden="true"><Icon name="box" size={18} stroke={2.2} /></span>
-          <span className="ios-body" style={{ minHeight: 60 }}>
-            <span className="ios-label">{t('big_order')}<span>{t('big_order_short_sub')}</span></span>
-            <Chev />
-          </span>
-        </button>
-      </div>
-      <p className="ios-foot">{t('big_intro')}</p>
-
-      <h2 className="ios-head">{t('language')}</h2>
-      <div className="ios-group" role="radiogroup" aria-label={t('language')}>
-        {LANGS.map(([k, l]) => (
-          <button key={k} role="radio" aria-checked={lang === k} className="ios-row" onClick={() => changeLang(k)}>
-            <span className="ios-body"><span className="ios-label">{l}</span><span className="ios-check">{lang === k && CHECK}</span></span>
-          </button>
-        ))}
-      </div>
-
-      <div className="ios-group gap-top">
-        <button className="ios-row" onClick={() => openLink(SUPPORT)}>
-          <span className="ios-icon bg-teal" aria-hidden="true"><Icon name="chat" size={17} stroke={2.2} /></span>
-          <span className="ios-body"><span className="ios-label">{t('support')}</span><span className="ios-value">Telegram</span><Chev /></span>
-        </button>
-      </div>
-      <p className="ios-foot" style={{ textAlign: 'center', marginTop: 22 }}>San Industry Pharm</p>
+      <p className="ios-foot">{t('phone_locked')}</p>
+      <div className="main-btn"><Button disabled={busy || !changed} onClick={save}>{t('save')}</Button></div>
     </>
   );
 }
