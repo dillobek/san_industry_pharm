@@ -3,7 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>San Pharm ERP</title>
+    <meta name="color-scheme" content="light dark" />
+    <title>San Pharm Admin</title>
+    <script>
+      // Sahifa chizilishidan oldin mavzuni qo'yamiz — yorug'/qorong'i almashib "miltillamasin"
+      try {
+        var t = localStorage.getItem('farm.admin.theme');
+        var dark = t === 'dark' || ((!t || t === 'system') && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

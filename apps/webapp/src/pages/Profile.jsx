@@ -4,6 +4,7 @@ import { api, tg } from '../api.js';
 import { LANGS, useT } from '../i18n.js';
 import { Icon } from '../icons.jsx';
 import { THEMES, getTheme, setTheme } from '../theme.js';
+import Support from './Support.jsx';
 
 const SUPPORT = 'https://t.me/San_industry_pharm';
 const openLink = (url) => (tg?.openLink ? tg.openLink(url) : window.open(url, '_blank'));
@@ -41,6 +42,7 @@ export default function Profile({ user, onUser, initial, goProducts, goOrders })
   const changeTheme = (v) => { setTheme(v); setThemeState(v); tg?.HapticFeedback?.selectionChanged?.(); };
 
   if (view === 'big') return <Sub title={t('big_order_short')} backLabel={t('tab_profile')} onBack={back}><BigOrder user={user} goProducts={goProducts} goProfile={back} /></Sub>;
+  if (view === 'support') return <Sub title={t('support')} backLabel={t('tab_profile')} onBack={back}><Support /></Sub>;
   if (view === 'me') return <Sub title={t('my_info')} backLabel={t('tab_profile')} onBack={back}><MyInfo user={user} onUser={onUser} onDone={back} /></Sub>;
 
   const photo = tg?.initDataUnsafe?.user?.photo_url;
@@ -67,7 +69,7 @@ export default function Profile({ user, onUser, initial, goProducts, goOrders })
         <button className="pf-row" onClick={goOrders}><span>{t('my_orders')}</span><PfChev /></button>
         <button className="pf-row" onClick={() => setView('me')}><span>{t('my_info')}</span><PfChev /></button>
         <button className="pf-row" onClick={() => setView('big')}><span>{t('big_order_menu')}</span><PfChev /></button>
-        <button className="pf-row" onClick={() => openLink(SUPPORT)}><span>{t('support')}</span><PfChev /></button>
+        <button className="pf-row" onClick={() => setView('support')}><span>{t('support')}</span><PfChev /></button>
       </div>
     </div>
   );

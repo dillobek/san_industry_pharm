@@ -18,10 +18,12 @@ import logisticsRoutes from './routes/logistics.js';
 import employeesRoutes from './routes/employees.js';
 import reportsRoutes, { dashboardRouter } from './routes/reports.js';
 import crmRoutes from './routes/crm.js';
+import botRoutes from './routes/bot.js';
 import { publicRouter, shopRouter } from './routes/shop.js';
 import webappRoutes from './routes/webapp.js';
 import paymentRoutes from './routes/payments.js';
 import webhookRoutes from './routes/webhooks.js';
+import mediaRoutes from './routes/media.js';
 
 export function createApp() {
   const app = express();
@@ -43,6 +45,7 @@ export function createApp() {
 
   app.use('/api/auth', authRoutes);
   app.use('/api/public', publicRouter);
+  app.use('/api/media', mediaRoutes); // GET ochiq, POST — xodim + mahsulotlar huquqi
   app.use('/api/shop', shopRouter);
   app.use('/api/webapp', webappRoutes);
   app.use('/api/agent', requireAuth, agentRouter);
@@ -62,6 +65,7 @@ export function createApp() {
   app.use('/api/employees', ...staff, employeesRoutes);
   app.use('/api/reports', ...staff, reportsRoutes);
   app.use('/api/crm', ...staff, crmRoutes);
+  app.use('/api/bot', ...staff, botRoutes);
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Endpoint topilmadi' }));
   app.use(errorHandler);

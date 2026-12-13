@@ -65,7 +65,7 @@ function Protocol({ id, onChange }) {
             <div style={{ width: 90 }}><Input aria-label="Me'yor" placeholder="Me'yor" value={r.norm || ''} disabled={locked} onChange={(e) => upd(i, 'norm', e.target.value)} /></div>
             <div style={{ width: 90 }}><Input aria-label="Natija" placeholder="Natija" value={r.result || ''} disabled={locked} onChange={(e) => upd(i, 'result', e.target.value)} /></div>
             <button type="button" disabled={locked} aria-label="Muvofiqlik" className="perm-btn"
-              style={{ background: r.passed === true ? 'var(--g700)' : r.passed === false ? 'var(--bad)' : '#EEF2EF', color: r.passed === null ? 'var(--ink2)' : '#fff' }}
+              style={{ background: r.passed === true ? 'var(--g700)' : r.passed === false ? 'var(--bad)' : 'var(--fill)', color: r.passed === null ? 'var(--ink2)' : '#fff' }}
               onClick={() => upd(i, 'passed', r.passed === true ? false : r.passed === false ? null : true)}>
               {r.passed === true ? '✓' : r.passed === false ? '✗' : '…'}
             </button>

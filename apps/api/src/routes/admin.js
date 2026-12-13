@@ -60,16 +60,16 @@ r.put('/settings/:key', requirePerm('settings', 'edit'), ah(async (req, res) => 
 }));
 
 // ---------- Telegram bot holati ----------
-r.get('/telegram/status', requirePerm('settings', 'view'), ah(async (_req, res) => {
+r.get('/telegram/status', requirePerm('bot', 'view'), ah(async (_req, res) => {
   res.json(await telegramStatus());
 }));
 
-r.post('/telegram/setup', requirePerm('settings', 'edit'), ah(async (_req, res) => {
+r.post('/telegram/setup', requirePerm('bot', 'edit'), ah(async (_req, res) => {
   res.json(await setupTelegram().catch((e) => ({ ok: false, error: e.message })));
 }));
 
 /** Katta buyurtmalar guruhiga sinov xabari */
-r.post('/telegram/test-group', requirePerm('settings', 'edit'), ah(async (_req, res) => {
+r.post('/telegram/test-group', requirePerm('bot', 'edit'), ah(async (_req, res) => {
   const chatId = String(await getSetting('telegram.big_order_chat_id', '') || '').trim();
   if (!chatId) throw badRequest('Avval guruh ID sini saqlang');
   try {

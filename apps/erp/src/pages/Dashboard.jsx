@@ -1,9 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, Card, CHANNEL, Kpi, PageHeader, Spinner, date, mln, num, useFetch } from '@farm/shared';
+import { Alert, Card, CHANNEL, Kpi, PageHeader, Spinner, date, mln, num, useAuth, useFetch } from '@farm/shared';
+import { NAV } from '../shell.jsx';
+import { Icon } from '../icons.jsx';
 import { api } from '../api.js';
 
 export default function Dashboard() {
+  const { can } = useAuth();
   const { data: d, loading } = useFetch(() => api.get('/dashboard'));
   if (loading || !d) return <Spinner />;
   const maxDay = Math.max(1, ...(d.production_week || []).map((x) => Math.max(Number(x.produced), Number(x.planned))));
@@ -58,6 +61,15 @@ export default function Dashboard() {
             </Card>
           )}
         </div>
+      </div>
+      <h2 style={{ marginTop: 6 }}>Bo'limlar</h2>
+      <div className="section-grid">
+        {NAV.filter((g) => g.group !== 'Asosiy').flatMap((g) => g.items.filter((i) => !i.module || can(i.module)).map((i) => (
+          <Link key={i.to} to={i.to} className="card section-link">
+            <span className="stat-ic tone-brand"><Icon name={i.icon} size={17} /></span>
+            <span className="col"><b>{i.label}</b><span className="muted">{g.group}</span></span>
+          </Link>
+        )))}
       </div>
     </>
   );

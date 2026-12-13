@@ -14,7 +14,9 @@ export const DEFAULT_SETTINGS = {
   'app.public_api_url': '',
   'telegram.mode': 'polling',
   'telegram.webapp_url': '',
-  'telegram.big_order_chat_id': '',   // katta buyurtma so'rovlari tushadigan guruh (masalan -1001234567890)
+  'telegram.big_order_chat_id': '',
+  'telegram.welcome_text': '',         // /start salomlashuvi (bo'sh bo'lsa standart matn)
+  'telegram.shop_button_text': 'Do\'konni ochish',   // katta buyurtma so'rovlari tushadigan guruh (masalan -1001234567890)
   'orders.delivery_fee_piece': 15000,
   'orders.delivery_fee_block': 30000,
   'orders.free_delivery_blocks': 10

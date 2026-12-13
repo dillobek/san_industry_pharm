@@ -1,61 +1,62 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { AppShell, AuthProvider, LoginPage, Spinner, useAuth } from '@farm/shared';
-import '@farm/shared/styles.css';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider, Forbidden, LoginPage, Spinner, useAuth } from '@farm/shared';
+import './admin.css';
 import { api } from './api.js';
+import { applyTheme } from './theme.js';
+import { AdminShell } from './shell.jsx';
 
 import Dashboard from './pages/Dashboard.jsx';
-import Production from './pages/Production.jsx';
+import Sales from './pages/Sales.jsx';
+import Leads from './pages/crm/Leads.jsx';
+import Chats from './pages/crm/Chats.jsx';
+import Pharmacies from './pages/crm/Pharmacies.jsx';
+import Campaigns from './pages/crm/Campaigns.jsx';
+import Agents from './pages/Agents.jsx';
+import Ledger from './pages/Ledger.jsx';
+import Finance from './pages/Finance.jsx';
+import Products from './pages/Products.jsx';
 import Catalog from './pages/Catalog.jsx';
+import Production from './pages/Production.jsx';
 import Warehouse from './pages/Warehouse.jsx';
 import QC from './pages/QC.jsx';
-import Sales from './pages/Sales.jsx';
-import Agents from './pages/Agents.jsx';
-import Finance from './pages/Finance.jsx';
 import Logistics from './pages/Logistics.jsx';
+import Bot from './pages/Bot.jsx';
+import Broadcast from './pages/Broadcast.jsx';
 import Employees from './pages/Employees.jsx';
+import Users from './pages/Users.jsx';
 import Reports from './pages/Reports.jsx';
 import Settings from './pages/Settings.jsx';
-import Users from './pages/Users.jsx';
 
-const NAV = [
-  { to: '/', label: 'Bosh panel' },
-  { to: '/production', label: 'Ishlab chiqarish', module: 'production' },
-  { to: '/catalog', label: 'Mahsulot va retseptlar', module: 'production' },
-  { to: '/warehouse', label: 'Ombor', module: 'warehouse' },
-  { to: '/qc', label: 'Sifat nazorati (QC)', module: 'qc' },
-  { to: '/sales', label: 'Sotuv va fakturalar', module: 'sales' },
-  { to: '/agents', label: 'Agentlar va qarzdorlik', module: 'agents' },
-  { to: '/finance', label: 'Moliya va kassa', module: 'finance' },
-  { to: '/logistics', label: 'Logistika', module: 'logistics' },
-  { to: '/employees', label: 'Xodimlar', module: 'employees' },
-  { to: '/reports', label: 'Hisobotlar', module: 'reports' },
-  { to: '/users', label: 'Foydalanuvchilar', module: 'users' },
-  { to: '/settings', label: 'Sozlamalar', module: 'settings' }
+applyTheme();
+
+/** Bo'limga ruxsat yo'q bo'lsa (havola to'g'ridan-to'g'ri ochilganda) — tushuntirish ko'rsatiladi */
+function Guard({ module, children }) {
+  const { can } = useAuth();
+  return can(module) ? children : <Forbidden />;
+}
+
+const ROUTES = [
+  ['sales', 'sales', <Sales />], ['leads', 'crm', <Leads />], ['chats', 'crm', <Chats />], ['pharmacies', 'crm', <Pharmacies />],
+  ['campaigns', 'crm', <Campaigns />], ['agents', 'agents', <Agents />], ['ledger', 'finance', <Ledger />], ['finance', 'finance', <Finance />],
+  ['products', 'products', <Products />], ['catalog', 'production', <Catalog />], ['production', 'production', <Production />],
+  ['warehouse', 'warehouse', <Warehouse />], ['qc', 'qc', <QC />], ['logistics', 'logistics', <Logistics />],
+  ['bot', 'bot', <Bot />], ['bot/broadcast', 'bot', <Broadcast />], ['employees', 'employees', <Employees />],
+  ['users', 'users', <Users />], ['reports', 'reports', <Reports />], ['settings', 'settings', <Settings />]
 ];
 
 function App() {
   const { user } = useAuth();
   if (user === undefined) return <Spinner />;
-  if (!user) return <LoginPage api={api} title="San Pharm ERP" subtitle="Korxona boshqaruvi" />;
+  if (!user) return <LoginPage api={api} title="San Pharm Admin" subtitle="Korxonaning yagona boshqaruv paneli" />;
   return (
     <Routes>
-      <Route element={<AppShell brand="San Pharm ERP" items={NAV} theme="dark" />}>
+      <Route element={<AdminShell />}>
         <Route index element={<Dashboard />} />
-        <Route path="production" element={<Production />} />
-        <Route path="catalog" element={<Catalog />} />
-        <Route path="warehouse" element={<Warehouse />} />
-        <Route path="qc" element={<QC />} />
-        <Route path="sales" element={<Sales />} />
-        <Route path="agents" element={<Agents />} />
-        <Route path="finance" element={<Finance />} />
-        <Route path="logistics" element={<Logistics />} />
-        <Route path="employees" element={<Employees />} />
-        <Route path="reports" element={<Reports />} />
-        <Route path="users" element={<Users />} />
-        <Route path="settings" element={<Settings />} />
-        <Route path="*" element={<Dashboard />} />
+        {ROUTES.map(([path, module, el]) => <Route key={path} path={path} element={<Guard module={module}>{el}</Guard>} />)}
+        <Route path="crm/*" element={<Navigate to="/leads" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
   );

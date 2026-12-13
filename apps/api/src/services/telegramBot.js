@@ -31,8 +31,9 @@ const esc = (s) => String(s).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&l
 
 async function webappKeyboard() {
   const url = await getSetting('telegram.webapp_url', '');
+  const text = String(await getSetting('telegram.shop_button_text', '') || '').trim() || 'Do\'konni ochish';
   return url && url.startsWith('https://')
-    ? { reply_markup: { inline_keyboard: [[{ text: 'Do\'konni ochish', web_app: { url } }]] } }
+    ? { reply_markup: { inline_keyboard: [[{ text, web_app: { url } }]] } }
     : {};
 }
 
@@ -66,6 +67,7 @@ export async function handleUpdate(update) {
   if (msg.chat?.type !== 'private') return;
   const name = [msg.from.first_name, msg.from.last_name].filter(Boolean).join(' ') || msg.from.username || String(msg.from.id);
   const company = await getSetting('company.name', 'San Industry Pharm');
+  const welcome = String(await getSetting('telegram.welcome_text', '') || '').trim();
   const user = await db.one('SELECT id, full_name FROM users WHERE telegram_id=$1', [msg.from.id]);
   const reg = user ? null : await db.one('SELECT step, full_name FROM bot_registrations WHERE telegram_id=$1', [msg.from.id]);
 
@@ -79,7 +81,7 @@ export async function handleUpdate(update) {
       `INSERT INTO bot_registrations (telegram_id, step) VALUES ($1,'name')
        ON CONFLICT (telegram_id) DO UPDATE SET step='name', full_name=NULL, updated_at=now()`, [msg.from.id]);
     await sendTelegramMessage(msg.chat.id,
-      `Assalomu alaykum! <b>${esc(company)}</b> do'koniga xush kelibsiz.\n\n<b>Ism va familiyangizni yozing.</b>`,
+      `${welcome ? esc(welcome) : `Assalomu alaykum! <b>${esc(company)}</b> do'koniga xush kelibsiz.`}\n\n<b>Ism va familiyangizni yozing.</b>`,
       { reply_markup: { remove_keyboard: true } });
     return;
   }

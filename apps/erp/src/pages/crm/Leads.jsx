@@ -3,7 +3,7 @@ import {
   Badge, Button, Card, Field, Input, Kpi, LEAD_STAGE, Modal, OrderForm, PageHeader, SOURCE, Select, Spinner, Textarea,
   dateTime, money, phone, useAction, useAuth, useFetch
 } from '@farm/shared';
-import { api } from '../api.js';
+import { api } from '../../api.js';
 
 const SRC_TONE = { instagram: 'bad', telegram: 'info', facebook: 'purple', site: 'ok', call: 'warn', other: 'mute' };
 const STAGES = ['new', 'contacted', 'offer', 'negotiation', 'won', 'lost'];

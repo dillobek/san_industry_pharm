@@ -64,6 +64,8 @@ const uz = {
   big_order_short: "Ko'proq buyurtma", big_order_short_sub: 'Katta hajm uchun maxsus narx', back_profile: 'Profilga qaytish', contact_info: "Aloqa ma'lumotlari",
   my_info: "Ma'lumotlarim", big_order_menu: 'Katta hajmda buyurtma', appearance: "Ko'rinish", theme_auto: 'Avtomatik', theme_light: "Yorug'", theme_dark: "Qorong'i",
   theme_hint: "Avtomatik — Telegram'dagi mavzuga moslashadi.", phone_locked: "Telefon raqami Telegram orqali tasdiqlangan, uni o'zgartirib bo'lmaydi.", save: 'Saqlash', saved: 'Saqlandi',
+  support_empty: 'Savolingiz bormi?', support_empty_hint: 'Yozing — operatorlarimiz ish vaqtida tez javob beradi.', support_team: 'San Pharm yordam',
+  support_ph: 'Xabar yozing…', support_note: "Javoblar shu yerda va Telegram botda ko'rinadi. To'g'ridan-to'g'ri:",
   welcome_title: "Sog'liq uchun mahsulotlar — bir necha bosishda", welcome_sub: "San Industry Pharm rasmiy Telegram do'koni",
   step1: "Raqamingizni ulashing — Telegram tasdiqlaydi", step2: 'Katalogdan kerakli mahsulotni tanlang', step3: "Click, Payme yoki naqd to'lang",
   settings: 'Sozlamalar'
@@ -127,6 +129,8 @@ const ru = {
   big_order_short: 'Заказать больше', big_order_short_sub: 'Специальная цена на крупный объём', back_profile: 'Вернуться в профиль', contact_info: 'Контактные данные',
   my_info: 'Мои данные', big_order_menu: 'Крупный заказ', appearance: 'Оформление', theme_auto: 'Авто', theme_light: 'Светлая', theme_dark: 'Тёмная',
   theme_hint: 'Авто — как в Telegram.', phone_locked: 'Номер подтверждён через Telegram, изменить его нельзя.', save: 'Сохранить', saved: 'Сохранено',
+  support_empty: 'Есть вопрос?', support_empty_hint: 'Напишите — операторы быстро ответят в рабочее время.', support_team: 'Поддержка San Pharm',
+  support_ph: 'Напишите сообщение…', support_note: 'Ответы появятся здесь и в Telegram-боте. Напрямую:',
   welcome_title: 'Товары для здоровья — в пару касаний', welcome_sub: 'Официальный Telegram-магазин San Industry Pharm',
   step1: 'Поделитесь номером — Telegram подтвердит', step2: 'Выберите нужные товары в каталоге', step3: 'Оплатите через Click, Payme или наличными',
   settings: 'Настройки'

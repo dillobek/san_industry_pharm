@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Badge, Button, Card, Field, Input, Modal, PageHeader, Select, Spinner, Table, date, money, phone, useAction, useAuth, useFetch } from '@farm/shared';
-import { api } from '../api.js';
+import { api } from '../../api.js';
 
-const SEG = { A: ['var(--g700)', '#fff'], B: ['var(--g100)', 'var(--g900)'], C: ['#EEF2EF', 'var(--ink2)'] };
+const SEG = { A: ['var(--g700)', '#fff'], B: ['var(--g100)', 'var(--g900)'], C: ['var(--fill)', 'var(--ink2)'] };
 
 export default function Pharmacies() {
   const { can } = useAuth();

@@ -1,11 +1,14 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { db, tx } from '../db/pool.js';
-import { ah, notFound } from '../lib/http.js';
+import { ah, forbidden, notFound } from '../lib/http.js';
+import { can } from '../lib/permissions.js';
 import { audit } from '../lib/audit.js';
 import { perm } from '../middleware/auth.js';
 
 const r = Router();
+/** Bir nechta moduldan biriga ko'rish huquqi bo'lsa yetarli */
+const anyView = (...mods) => (req, _res, next) => (mods.some((m) => can(req.user, m, 'view')) ? next() : next(forbidden()));
 
 const productSchema = z.object({
   sku: z.string().min(2),
@@ -17,17 +20,18 @@ const productSchema = z.object({
   wholesale_price: z.number().nonnegative(),
   wholesale_tiers: z.array(z.object({ min_blocks: z.number().int().positive(), price: z.number().positive() })).default([]),
   description: z.string().optional().nullable(),
-  image_url: z.string().url().optional().nullable(),
+  // to'liq https manzil yoki o'zimizga yuklangan rasm (/api/media/12.webp)
+  image_url: z.union([z.string().url().startsWith('https://'), z.string().regex(/^\/api\/media\/\d+\.(jpg|png|webp)$/)]).optional().nullable(),
   is_active: z.boolean().default(true)
 });
 
-r.get('/products', perm('warehouse'), ah(async (_req, res) => {
+r.get('/products', anyView('warehouse', 'products', 'production'), ah(async (_req, res) => {
   res.json({ items: await db.many(
     `SELECT p.*, COALESCE((SELECT sum(qty) FROM stock_lots l WHERE l.product_id=p.id AND l.status='available'),0) AS stock
      FROM products p ORDER BY p.name`) });
 }));
 
-r.post('/products', perm('production'), ah(async (req, res) => {
+r.post('/products', perm('products'), ah(async (req, res) => {
   const b = productSchema.parse(req.body);
   const row = await db.one(
     `INSERT INTO products (sku,name,form,volume,pack_size,retail_price,wholesale_price,wholesale_tiers,description,image_url,is_active)
@@ -37,7 +41,7 @@ r.post('/products', perm('production'), ah(async (req, res) => {
   res.status(201).json(row);
 }));
 
-r.put('/products/:id', perm('production'), ah(async (req, res) => {
+r.put('/products/:id', perm('products'), ah(async (req, res) => {
   const b = productSchema.partial().parse(req.body);
   const cur = await db.one('SELECT * FROM products WHERE id=$1', [req.params.id]);
   if (!cur) throw notFound();

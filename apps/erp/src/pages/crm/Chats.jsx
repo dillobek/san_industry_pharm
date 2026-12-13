@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Badge, Button, Card, Input, PageHeader, SOURCE, Spinner, dateTime, useAction, useAuth, useFetch } from '@farm/shared';
-import { api } from '../api.js';
+import { api } from '../../api.js';
 
 const TONE = { telegram: 'info', instagram: 'bad', facebook: 'purple', site: 'ok' };
 
@@ -23,7 +23,7 @@ export default function Chats() {
               <Button className="btn-sm" variant={unread ? 'primary' : 'ghost'} onClick={() => setUnread(true)}>Javobsiz</Button>
             </div>
             {list.loading && !list.data ? <Spinner /> : (list.data?.items || []).map((c) => (
-              <button key={c.id} onClick={() => setSel(c)} className="row gap8" style={{ width: '100%', textAlign: 'left', border: 0, borderTop: '1px solid var(--line2)', background: sel?.id === c.id ? '#F0F7F3' : '#fff', padding: '12px 14px', cursor: 'pointer', font: 'inherit' }}>
+              <button key={c.id} onClick={() => setSel(c)} className="row gap8" style={{ width: '100%', textAlign: 'left', border: 0, borderTop: '1px solid var(--line2)', background: sel?.id === c.id ? 'var(--brand-soft)' : 'var(--surface)', color: 'inherit', padding: '12px 14px', cursor: 'pointer', font: 'inherit' }}>
                 <span className="avatar">{(c.title || '?').slice(0, 2).toUpperCase()}</span>
                 <span className="col grow">
                   <span className="row between"><b>{c.title || c.external_id}</b><span className="small muted">{dateTime(c.last_message_at)}</span></span>

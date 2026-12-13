@@ -7,6 +7,7 @@ import { audit, normalizePhone } from '../lib/audit.js';
 import { sendTelegramMessage, verifyInitData, verifyTelegramSigned } from '../services/telegram.js';
 import { getSetting } from '../services/settings.js';
 import { linkTelegramPhone } from '../services/telegramLink.js';
+import { upsertConversation } from '../services/telegramBot.js';
 import { issueTokens, loadUser } from '../services/tokens.js';
 import { requireAuth, requirePerm } from '../middleware/auth.js';
 import { publicUser } from './auth.js';
@@ -60,6 +61,34 @@ r.get('/profile', requireAuth, ah(async (req, res) => {
   const application = await db.one(
     'SELECT id, status, region, created_at FROM agent_applications WHERE user_id=$1 ORDER BY id DESC LIMIT 1', [req.user.id]);
   res.json({ user: publicUser(req.user), agent_application: application || null });
+}));
+
+/**
+ * Qo'llab-quvvatlash chati. Mijozning Telegram suhbati bilan bitta: WebApp'dan yozilgani ham, botga yozilgani ham
+ * CRM → Suhbatlar'da bitta oynada chiqadi; operator javobi botga boradi va shu yerda ham ko'rinadi.
+ */
+const supportLimiter = rateLimit({ windowMs: 60_000, limit: 20 });
+const supportChatId = (u) => (u.telegram_id ? String(u.telegram_id) : null);
+
+r.get('/support', requireAuth, ah(async (req, res) => {
+  const chatId = supportChatId(req.user);
+  if (!chatId) return res.json({ items: [] });
+  const items = await db.many(
+    `SELECT m.id, m.direction, m.text, m.created_at FROM messages m
+       JOIN conversations c ON c.id = m.conversation_id
+      WHERE c.channel='telegram' AND c.external_id=$1
+      ORDER BY m.id DESC LIMIT 100`, [chatId]);
+  res.json({ items: items.reverse() });
+}));
+
+r.post('/support', requireAuth, supportLimiter, ah(async (req, res) => {
+  const { text } = z.object({ text: z.string().trim().min(1).max(2000) }).parse(req.body);
+  const chatId = supportChatId(req.user);
+  if (!chatId) throw badRequest('Xabar yozish uchun botda ro\'yxatdan o\'ting');
+  const c = await upsertConversation('telegram', chatId, req.user.full_name || null, text, null);
+  const m = await db.one(
+    `SELECT id, direction, text, created_at FROM messages WHERE conversation_id=$1 AND direction='in' ORDER BY id DESC LIMIT 1`, [c.id]);
+  res.status(201).json(m);
 }));
 
 r.patch('/profile', requireAuth, ah(async (req, res) => {

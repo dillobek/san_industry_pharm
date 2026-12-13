@@ -3,72 +3,14 @@ import { Badge, Button, Card, Field, Input, Modal, PageHeader, Select, Spinner, 
 import { api } from '../api.js';
 
 export default function Catalog() {
-  const [tab, setTab] = useState('products');
+  const [tab, setTab] = useState('materials');
   return (
     <>
-      <PageHeader title="Mahsulot va retseptlar" subtitle="Narxlar, ulgurji pog'onalar, xomashyo va BOM" />
-      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'products', label: 'Mahsulotlar' }, { value: 'materials', label: 'Xomashyo va qadoq' }, { value: 'recipes', label: 'Retseptlar' }]} />
-      {tab === 'products' && <Products />}
+      <PageHeader title="Xomashyo va retseptlar" subtitle="Xomashyo, qadoq materiallari va mahsulot retseptlari (BOM). Narxlar — Mahsulotlar bo'limida" />
+      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'materials', label: 'Xomashyo va qadoq' }, { value: 'recipes', label: 'Retseptlar' }]} />
       {tab === 'materials' && <Materials />}
       {tab === 'recipes' && <Recipes />}
     </>
-  );
-}
-
-function Products() {
-  const { can } = useAuth();
-  const list = useFetch(() => api.get('/catalog/products'));
-  const [edit, setEdit] = useState(null);
-  if (list.loading) return <Spinner />;
-  return (
-    <Card pad={false} title=" " actions={can('production', 'edit') && <Button onClick={() => setEdit({})}>+ Mahsulot</Button>}>
-      <Table onRow={can('production', 'edit') ? setEdit : undefined} rows={list.data.items} columns={[
-        { key: 'sku', title: 'SKU' },
-        { key: 'name', title: 'Nomi', render: (r) => <b>{r.name}</b> },
-        { key: 'form', title: 'Shakl', render: (r) => `${r.form} · ${r.volume || ''}` },
-        { key: 'pack_size', title: 'Blokda', align: 'right' },
-        { key: 'retail_price', title: 'Dona narxi', align: 'right', render: (r) => money(r.retail_price) },
-        { key: 'wholesale_price', title: 'Ulgurji', align: 'right', render: (r) => money(r.wholesale_price) },
-        { key: 'stock', title: 'Omborda', align: 'right', render: (r) => num(r.stock) },
-        { key: 'is_active', title: 'Holat', render: (r) => <Badge tone={r.is_active ? 'ok' : 'mute'}>{r.is_active ? 'Sotuvda' : 'Yopiq'}</Badge> }
-      ]} />
-      {edit && <ProductForm p={edit} onClose={() => setEdit(null)} onDone={() => { setEdit(null); list.reload(); }} />}
-    </Card>
-  );
-}
-
-function ProductForm({ p, onClose, onDone }) {
-  const [f, setF] = useState({
-    sku: p.sku || '', name: p.name || '', form: p.form || 'sirop', volume: p.volume || '', pack_size: p.pack_size || 24,
-    retail_price: p.retail_price || 0, wholesale_price: p.wholesale_price || 0,
-    tiers: (p.wholesale_tiers || []).map((t) => `${t.min_blocks}:${t.price}`).join(', '), description: p.description || '', is_active: p.is_active ?? true
-  });
-  const [run, busy] = useAction();
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const save = () => run(async () => {
-    const body = {
-      sku: f.sku, name: f.name, form: f.form, volume: f.volume, pack_size: Number(f.pack_size), retail_price: Number(f.retail_price),
-      wholesale_price: Number(f.wholesale_price), description: f.description, is_active: f.is_active === true || f.is_active === 'true',
-      wholesale_tiers: f.tiers.split(',').map((s) => s.trim()).filter(Boolean).map((s) => { const [a, b] = s.split(':'); return { min_blocks: Number(a), price: Number(b) }; })
-    };
-    if (p.id) await api.put(`/catalog/products/${p.id}`, body); else await api.post('/catalog/products', body);
-    onDone();
-  }, 'Saqlandi');
-  return (
-    <Modal title={p.id ? p.name : 'Yangi mahsulot'} onClose={onClose} footer={<><Button variant="ghost" onClick={onClose}>Bekor</Button><Button disabled={busy} onClick={save}>Saqlash</Button></>}>
-      <div className="form-grid">
-        <Field label="SKU"><Input value={f.sku} onChange={set('sku')} /></Field>
-        <Field label="Nomi"><Input value={f.name} onChange={set('name')} /></Field>
-        <Field label="Shakl"><Select value={f.form} onChange={set('form')} options={['sirop', 'tomchi', 'sprey', 'kapsula', 'boshqa']} /></Field>
-        <Field label="Hajm"><Input value={f.volume} onChange={set('volume')} placeholder="100 ml" /></Field>
-        <Field label="Blokda (dona)"><Input type="number" value={f.pack_size} onChange={set('pack_size')} /></Field>
-        <Field label="Dona narxi"><Input type="number" value={f.retail_price} onChange={set('retail_price')} /></Field>
-        <Field label="Ulgurji narx (dona)"><Input type="number" value={f.wholesale_price} onChange={set('wholesale_price')} /></Field>
-        <Field label="Holat"><Select value={String(f.is_active)} onChange={set('is_active')} options={[{ value: 'true', label: 'Sotuvda' }, { value: 'false', label: 'Yopiq' }]} /></Field>
-      </div>
-      <Field label="Ulgurji pog'onalar" hint="blok:narx, vergul bilan. Masalan: 10:30000, 50:29000"><Input value={f.tiers} onChange={set('tiers')} /></Field>
-      <Field label="Tavsif"><Input value={f.description} onChange={set('description')} /></Field>
-    </Modal>
   );
 }
 

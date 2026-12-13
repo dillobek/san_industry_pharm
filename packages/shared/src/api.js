@@ -32,10 +32,14 @@ export function createApi(baseUrl, storageKey = 'farm') {
   }
 
   async function request(method, path, body, { raw = false, retry = true } = {}) {
+    const file = typeof Blob !== 'undefined' && body instanceof Blob; // rasm/fayl — xom holda yuboriladi
     const r = await fetch(baseUrl + path, {
       method,
-      headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(access ? { Authorization: `Bearer ${access}` } : {}) },
-      body: body !== undefined ? JSON.stringify(body) : undefined
+      headers: {
+        ...(file ? { 'Content-Type': body.type || 'application/octet-stream' } : body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(access ? { Authorization: `Bearer ${access}` } : {})
+      },
+      body: file ? body : body !== undefined ? JSON.stringify(body) : undefined
     });
     if (r.status === 401 && retry && getRefresh()) {
       if (await refresh()) return request(method, path, body, { raw, retry: false });
@@ -55,6 +59,8 @@ export function createApi(baseUrl, storageKey = 'farm') {
     post: (p, b = {}) => request('POST', p, b),
     put: (p, b = {}) => request('PUT', p, b),
     patch: (p, b = {}) => request('PATCH', p, b),
+    /** Fayl yuklash: tana Blob/File sifatida, Content-Type fayl turidan olinadi */
+    upload: (p, blob) => request('POST', p, blob),
     setSession,
     refresh,
     onUser: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },

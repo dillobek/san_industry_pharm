@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Badge, Button, Card, Field, Input, Kpi, Modal, PageHeader, Select, Spinner, Table, money, useAction, useAuth, useFetch } from '@farm/shared';
-import { api } from '../api.js';
+import { api } from '../../api.js';
 
 const PL = { instagram: ['INSTAGRAM', 'bad'], facebook: ['FACEBOOK', 'purple'], telegram: ['TELEGRAM', 'info'], site: ['SAYT', 'ok'], other: ['BOSHQA', 'mute'] };
 

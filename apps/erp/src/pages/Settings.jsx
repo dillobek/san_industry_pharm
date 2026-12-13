@@ -6,7 +6,7 @@ export default function Settings() {
   const [tab, setTab] = useState('secrets');
   return (
     <>
-      <PageHeader title="Sozlamalar" subtitle="Integratsiya kalitlari, OTP, rollar va huquqlar" />
+      <PageHeader title="Sozlamalar" subtitle="Integratsiya kalitlari, OTP, rollar va har bir bo'limga alohida huquqlar" />
       <Tabs value={tab} onChange={setTab} tabs={[
         { value: 'secrets', label: 'Integratsiyalar (kalitlar)' }, { value: 'general', label: 'OTP va umumiy' },
         { value: 'roles', label: 'Rollar va huquqlar' }, { value: 'audit', label: 'Audit jurnali' }
@@ -30,8 +30,7 @@ function Secrets() {
         Kalitlar bazada <b>AES-256-GCM</b> bilan shifrlangan holda saqlanadi va bu yerda hech qachon qayta ko'rsatilmaydi. Faqat
         o'rnatilgan-o'rnatilmaganini va barmoq izini (fingerprint) ko'rasiz. O'zgartirish uchun yangi qiymatni kiriting.
       </Alert>
-      <TelegramStatus />
-      <BigOrderGroup />
+      <Alert tone="info">Telegram bot holati, WebApp manzili va katta buyurtmalar guruhi endi <a href="/bot">Telegram bot</a> bo'limida.</Alert>
       {Object.entries(groups).map(([g, items]) => (
         <Card key={g} title={g}>
           <div className="col gap12">{items.map((s) => <SecretRow key={s.key} s={s} editable={can('settings', 'edit') && !s.system} onDone={list.reload} />)}</div>
@@ -67,68 +66,6 @@ function SecretRow({ s, editable, onDone }) {
   );
 }
 
-function BigOrderGroup() {
-  const { can } = useAuth();
-  const list = useFetch(() => api.get('/admin/settings'));
-  const [val, setVal] = useState('');
-  const [run, busy] = useAction();
-  useEffect(() => {
-    const s = list.data?.items.find((i) => i.key === 'telegram.big_order_chat_id');
-    setVal(s?.value || '');
-  }, [list.data]);
-  const edit = can('settings', 'edit');
-  return (
-    <Card title="Katta buyurtmalar guruhi" actions={edit && val && (
-      <Button className="btn-sm" variant="ghost" disabled={busy} onClick={() => run(() => api.post('/admin/telegram/test-group'), 'Sinov xabari yuborildi')}>Sinov xabari</Button>)}>
-      <div className="col gap12">
-        <span className="small muted">
-          WebApp'dagi "Ko'proq buyurtma berish" formasi shu guruhga yuboriladi. Botni guruhga qo'shing, guruhda <b>/chatid</b> deb yozing
-          va bot ko'rsatgan raqamni shu yerga kiriting.
-        </span>
-        <div className="row gap8 wrap" style={{ alignItems: 'flex-end' }}>
-          <div style={{ flex: '1 1 320px' }}>
-            <Field label="Guruh ID (masalan -1001234567890)">
-              <Input disabled={!edit || list.loading} value={val} onChange={(e) => setVal(e.target.value.trim())} placeholder="-100..." />
-            </Field>
-          </div>
-          {edit && <Button className="btn-sm" disabled={busy} onClick={() => run(async () => {
-            await api.put('/admin/settings/telegram.big_order_chat_id', { value: val });
-            list.reload();
-          }, 'Saqlandi')}>Saqlash</Button>}
-        </div>
-      </div>
-    </Card>
-  );
-}
-
-function TelegramStatus() {
-  const { can } = useAuth();
-  const st = useFetch(() => api.get('/admin/telegram/status'));
-  const [run, busy] = useAction();
-  useEffect(() => { const h = () => st.reload(); window.addEventListener('tg-status', h); return () => window.removeEventListener('tg-status', h); }, [st.reload]); // eslint-disable-line
-  const d = st.data;
-  return (
-    <Card title="Telegram bot holati" actions={can('settings', 'edit') && (
-      <Button className="btn-sm" disabled={busy} onClick={() => run(async () => {
-        const r = await api.post('/admin/telegram/setup');
-        st.reload();
-        if (!r.ok && r.error) throw new Error(r.error);
-      }, 'Bot qayta ulandi')}>Ulash / tekshirish</Button>)}>
-      {st.loading && !d ? <Spinner /> : !d ? null : d.error && !d.bot ? <Alert tone="warn">{d.error}</Alert> : (
-        <div className="col gap8">
-          <div className="row gap12 wrap">
-            <Badge tone={d.ok ? 'ok' : 'warn'}>{d.ok ? 'ISHLAYAPTI' : 'DIQQAT'}</Badge>
-            <span><b>@{d.bot?.username}</b> · rejim: <b>{d.mode === 'polling' ? 'polling (server o\'zi so\'raydi)' : 'webhook'}</b></span>
-            {d.polling?.last_update_at && <span className="small muted">oxirgi xabar: {dateTime(d.polling.last_update_at)}</span>}
-          </div>
-          {d.mode === 'webhook' && <span className="small muted">Webhook: {d.webhook?.url || 'o\'rnatilmagan'}</span>}
-          {(d.problems || []).map((p) => <Alert key={p} tone="warn">{p}</Alert>)}
-        </div>
-      )}
-    </Card>
-  );
-}
-
 const SETTING_META = {
   'company.name': { label: 'Korxona nomi' },
   'otp.provider': { label: 'OTP yuborish usuli', options: [{ value: 'eskiz', label: 'SMS (Eskiz.uz)' }, { value: 'telegram', label: 'Telegram bot (bog\'langan bo\'lsa), aks holda SMS' }] },
@@ -138,8 +75,6 @@ const SETTING_META = {
   'otp.message_template': { label: 'SMS matni ({code} — kod o\'rni; Eskiz\'da tasdiqlangan shablon bilan bir xil bo\'lsin)' },
   'auth.access_ttl_minutes': { label: 'Access token muddati (daqiqa)', number: true },
   'auth.refresh_ttl_days': { label: 'Sessiya muddati (kun)', number: true },
-  'telegram.mode': { label: 'Telegram bot rejimi', options: [{ value: 'polling', label: 'Polling — server o\'zi so\'raydi (tavsiya, HTTPS shart emas)' }, { value: 'webhook', label: 'Webhook — Telegram API manziliga yuboradi (HTTPS kerak)' }] },
-  'telegram.webapp_url': { label: 'Telegram WebApp manzili (masalan https://web.sanindustrypharm.uz/tg/)' },
   'app.public_api_url': { label: 'API manzili — faqat webhook uchun (masalan https://api.sanindustrypharm.uz)' },
   'orders.delivery_fee_piece': { label: 'Donalab buyurtma yetkazish narxi', number: true },
   'orders.delivery_fee_block': { label: 'Ulgurji buyurtma yetkazish narxi', number: true },
@@ -177,8 +112,8 @@ function General() {
   );
 }
 
-const LVL = { edit: ['TAHR', 'var(--g700)', '#fff'], view: ["KO'R", 'var(--g100)', 'var(--g900)'], none: ['', '#EEF2EF', 'var(--ink2)'] };
-const MOD_LABEL = { production: 'Ishlab chiqarish', warehouse: 'Ombor', qc: 'Sifat nazorati', sales: 'Sotuv', agents: 'Agentlar', finance: 'Moliya', logistics: 'Logistika', employees: 'Xodimlar', reports: 'Hisobotlar', crm: 'CRM', settings: 'Sozlamalar', users: 'Foydalanuvchilar' };
+const LVL = { edit: ['TAHR', 'var(--brand)', 'var(--on-brand)'], view: ["KO'R", 'var(--g100)', 'var(--g900)'], none: ['', 'var(--fill)', 'var(--ink2)'] };
+const MOD_LABEL = { production: 'Ishlab chiqarish', warehouse: 'Ombor', qc: 'Sifat nazorati', sales: 'Sotuv', agents: 'Agentlar', finance: 'Moliya', logistics: 'Logistika', employees: 'Xodimlar', reports: 'Hisobotlar', crm: 'CRM', settings: 'Sozlamalar', users: 'Foydalanuvchilar', products: 'Mahsulotlar va narxlar', bot: 'Telegram bot' };
 
 function Roles() {
   const { can } = useAuth();

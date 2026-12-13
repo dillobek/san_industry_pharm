@@ -9,6 +9,7 @@
     "start": "node --env-file=../../.env src/index.js",
     "migrate": "node --env-file=../../.env src/db/migrate.js",
     "seed": "node --env-file=../../.env src/db/seed.js",
+    "seed:products": "node --env-file=../../.env src/db/seed-products.js",
     "cli": "node --env-file=../../.env src/cli/index.js"
   },
   "dependencies": {
