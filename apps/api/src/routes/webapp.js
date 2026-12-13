@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { db } from '../db/pool.js';
 import { ah, badRequest, unauthorized } from '../lib/http.js';
 import { audit, normalizePhone } from '../lib/audit.js';
-import { verifyInitData, verifyTelegramSigned } from '../services/telegram.js';
+import { sendTelegramMessage, verifyInitData, verifyTelegramSigned } from '../services/telegram.js';
+import { getSetting } from '../services/settings.js';
 import { linkTelegramPhone } from '../services/telegramLink.js';
 import { issueTokens, loadUser } from '../services/tokens.js';
 import { requireAuth, requirePerm } from '../middleware/auth.js';
@@ -87,23 +88,47 @@ r.post('/agent-application', requireAuth, formLimiter, ah(async (req, res) => {
   res.status(201).json({ agent_application: a });
 }));
 
-/** Katta miqdorda xarid — maxsus narx so'rovi (CRM lid, taxminiy summa bilan) */
-r.post('/bulk-request', requireAuth, formLimiter, ah(async (req, res) => {
+export const REGIONS = [
+  'Toshkent shahri', 'Toshkent viloyati', 'Andijon', 'Buxoro', "Farg'ona", 'Jizzax', 'Xorazm', 'Namangan',
+  'Navoiy', 'Qashqadaryo', "Qoraqalpog'iston", 'Samarqand', 'Sirdaryo', 'Surxondaryo'
+];
+const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const fmtSum = (n) => Math.round(n).toLocaleString('ru-RU').replace(/ /g, ' ');
+const fmtPhone = (p) => (p.length === 12 ? `+${p.slice(0, 3)} ${p.slice(3, 5)} ${p.slice(5, 8)} ${p.slice(8, 10)} ${p.slice(10)}` : p);
+
+/**
+ * "Ko'proq buyurtma berish" — ism, telefon, viloyat, summa. CRM'ga lid bo'lib yoziladi va
+ * ERP → Sozlamalar → "Katta buyurtmalar guruhi"dagi Telegram guruhga xabar yuboriladi.
+ */
+r.post('/big-order', requireAuth, formLimiter, ah(async (req, res) => {
   const b = z.object({
-    pharmacy_name: z.string().max(120).optional(), region: z.string().max(120).optional(),
-    items: z.array(z.object({ product_id: z.number().int(), blocks: z.number().int().positive().max(100000) })).max(50).default([]),
-    comment: z.string().max(2000).optional()
+    full_name: z.string().trim().min(2).max(120),
+    phone: z.string().trim().min(7).max(30),
+    region: z.enum(REGIONS),
+    amount: z.number().int().min(100_000).max(100_000_000_000)
   }).parse(req.body);
-  if (!b.items.length && !b.comment) throw badRequest('Mahsulot yoki izoh kiriting');
-  const prods = b.items.length ? await db.many('SELECT id, name, pack_size, wholesale_price FROM products WHERE id = ANY($1)', [b.items.map((i) => i.product_id)]) : [];
-  const byId = Object.fromEntries(prods.map((p) => [p.id, p]));
-  const lines = b.items.filter((i) => byId[i.product_id]).map((i) => ({ ...i, p: byId[i.product_id] }));
-  const estimate = lines.reduce((s, l) => s + l.blocks * l.p.pack_size * Number(l.p.wholesale_price), 0);
-  const text = ['Katta xarid so\'rovi', lines.map((l) => `${l.p.name}: ${l.blocks} blok`).join(', '), b.comment].filter(Boolean).join('. ');
-  await db.query(
-    `INSERT INTO leads (source, name, phone, pharmacy_name, region, message, estimated_amount) VALUES ('telegram',$1,$2,$3,$4,$5,$6)`,
-    [req.user.full_name || null, req.user.phone, b.pharmacy_name || null, b.region || null, text, estimate || null]);
-  res.status(201).json({ ok: true });
+  const phone = normalizePhone(b.phone);
+  if (!phone) throw badRequest('Telefon raqami noto\'g\'ri');
+  const lead = await db.one(
+    `INSERT INTO leads (source, name, phone, region, message, estimated_amount) VALUES ('telegram',$1,$2,$3,$4,$5) RETURNING id`,
+    [b.full_name, phone, b.region, 'Ko\'proq buyurtma so\'rovi (WebApp)', b.amount]);
+  await audit(req, 'big_order.request', 'lead', lead.id);
+
+  let delivered = false;
+  const chatId = String(await getSetting('telegram.big_order_chat_id', '') || '').trim();
+  if (chatId) {
+    const tgLink = req.user.telegram_id ? `\n<b>Telegram:</b> <a href="tg://user?id=${Number(req.user.telegram_id)}">profilni ochish</a>` : '';
+    try {
+      await sendTelegramMessage(chatId,
+        `<b>Yangi katta buyurtma so'rovi</b> · #${lead.id}\n\n` +
+        `<b>Ism:</b> ${esc(b.full_name)}\n<b>Telefon:</b> ${esc(fmtPhone(phone))}\n<b>Viloyat:</b> ${esc(b.region)}\n` +
+        `<b>Summa:</b> ${fmtSum(b.amount)} so'm${tgLink}`);
+      delivered = true;
+    } catch (e) {
+      console.error('big-order → telegram guruh:', e.message);
+    }
+  }
+  res.status(201).json({ ok: true, lead_id: lead.id, delivered });
 }));
 
 /** Glavni admin uchun bugungi qisqa hisobot (bot ichida) */

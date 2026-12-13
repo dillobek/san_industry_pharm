@@ -32,35 +32,101 @@ const esc = (s) => String(s).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&l
 async function webappKeyboard() {
   const url = await getSetting('telegram.webapp_url', '');
   return url && url.startsWith('https://')
-    ? { reply_markup: { inline_keyboard: [[{ text: 'Katalogni ochish', web_app: { url } }]] } }
+    ? { reply_markup: { inline_keyboard: [[{ text: 'Do\'konni ochish', web_app: { url } }]] } }
     : {};
 }
+
+const CONTACT_KB = {
+  reply_markup: { keyboard: [[{ text: 'Raqamni yuborish', request_contact: true }]], resize_keyboard: true, one_time_keyboard: true }
+};
+
+/** Ro'yxatdan o'tib bo'lgach: "Do'konni ochish" tugmasi bilan xabar */
+async function sendShopButton(chatId, text) {
+  const kb = await webappKeyboard();
+  await sendTelegramMessage(chatId,
+    text + (kb.reply_markup
+      ? '\n\nMahsulotlarni ko\'rish va buyurtma berish uchun <b>do\'konni oching</b>.'
+      : '\n\nDo\'kon tez orada ochiladi. Savolingiz bo\'lsa, shu yerga yozing.'),
+    kb);
+}
+
+const isStart = (text) => text === '/start' || text?.startsWith('/start ');
 
 /** Bitta Telegram update'ini qayta ishlash (webhook va polling uchun umumiy) */
 export async function handleUpdate(update) {
   const msg = update?.message;
-  if (!msg || msg.chat?.type !== 'private') return;
-  const name = [msg.from.first_name, msg.from.last_name].filter(Boolean).join(' ') || msg.from.username || String(msg.from.id);
-  const company = await getSetting('company.name', 'San Industry Pharm');
-
-  if (msg.text === '/start' || msg.text?.startsWith('/start ')) {
-    const kb = await webappKeyboard();
-    await sendTelegramMessage(msg.chat.id,
-      `Assalomu alaykum, ${esc(msg.from.first_name || '')}! <b>${esc(company)}</b> botiga xush kelibsiz.\n\n` +
-      (kb.reply_markup ? 'Mahsulotlarni ko\'rish va buyurtma berish uchun quyidagi tugmani bosing.' : 'Savolingizni yozing — menejerimiz javob beradi.') +
-      '\n\nSavol bo\'lsa, shu yerga yozing.',
-      kb);
-    return;
-  }
-  if (msg.contact?.phone_number && msg.contact.user_id === msg.from.id) {
-    const phone = normalizePhone(msg.contact.phone_number);
-    await upsertConversation('telegram', msg.chat.id, name, `Kontakt yubordi: ${phone || msg.contact.phone_number}`, msg.message_id);
-    if (phone) {
-      await linkTelegramPhone(msg.from, phone);
-      await sendTelegramMessage(msg.chat.id, 'Raqamingiz tasdiqlandi ✅', { ...(await webappKeyboard()) });
+  if (!msg) return;
+  // Guruhda: /chatid — adminkaga kiritish uchun guruh ID sini ko'rsatadi
+  if (msg.chat?.type === 'group' || msg.chat?.type === 'supergroup') {
+    if (/^\/chatid(@\w+)?$/.test(msg.text || '')) {
+      await sendTelegramMessage(msg.chat.id, `Guruh ID: <code>${msg.chat.id}</code>\nBuni ERP → Sozlamalar → "Katta buyurtmalar guruhi" maydoniga kiriting.`);
     }
     return;
   }
+  if (msg.chat?.type !== 'private') return;
+  const name = [msg.from.first_name, msg.from.last_name].filter(Boolean).join(' ') || msg.from.username || String(msg.from.id);
+  const company = await getSetting('company.name', 'San Industry Pharm');
+  const user = await db.one('SELECT id, full_name FROM users WHERE telegram_id=$1', [msg.from.id]);
+  const reg = user ? null : await db.one('SELECT step, full_name FROM bot_registrations WHERE telegram_id=$1', [msg.from.id]);
+
+  // 1) /start: ro'yxatdan o'tgan bo'lsa — do'kon tugmasi, aks holda ism-familiya so'raladi
+  if (isStart(msg.text)) {
+    if (user) {
+      await sendShopButton(msg.chat.id, `Assalomu alaykum, ${esc(user.full_name || msg.from.first_name || '')}! <b>${esc(company)}</b> do'koniga xush kelibsiz.`);
+      return;
+    }
+    await db.query(
+      `INSERT INTO bot_registrations (telegram_id, step) VALUES ($1,'name')
+       ON CONFLICT (telegram_id) DO UPDATE SET step='name', full_name=NULL, updated_at=now()`, [msg.from.id]);
+    await sendTelegramMessage(msg.chat.id,
+      `Assalomu alaykum! <b>${esc(company)}</b> do'koniga xush kelibsiz.\n\n<b>Ism va familiyangizni yozing.</b>`,
+      { reply_markup: { remove_keyboard: true } });
+    return;
+  }
+
+  // 2) Ism-familiya
+  if (reg?.step === 'name') {
+    const fullName = (msg.text || '').trim().replace(/\s+/g, ' ');
+    if (fullName.length < 2 || fullName.length > 120 || fullName.startsWith('/')) {
+      await sendTelegramMessage(msg.chat.id, 'Iltimos, ism va familiyangizni matn ko\'rinishida yozing. Masalan: <i>Aziza Karimova</i>');
+      return;
+    }
+    await db.query(`UPDATE bot_registrations SET step='phone', full_name=$2, updated_at=now() WHERE telegram_id=$1`, [msg.from.id, fullName]);
+    await sendTelegramMessage(msg.chat.id,
+      `Rahmat, ${esc(fullName.split(' ')[0])}! Endi <b>telefon raqamingizni</b> yuboring — pastdagi tugmani bosing.`, CONTACT_KB);
+    return;
+  }
+
+  // 3) Telefon (faqat o'z kontakti — Telegram tasdiqlagan raqam)
+  if (msg.contact) {
+    if (msg.contact.user_id !== msg.from.id) {
+      await sendTelegramMessage(msg.chat.id, 'Iltimos, o\'zingizning raqamingizni pastdagi tugma orqali yuboring.', CONTACT_KB);
+      return;
+    }
+    const phone = normalizePhone(msg.contact.phone_number);
+    if (!phone) {
+      await sendTelegramMessage(msg.chat.id, 'Bu raqamni qabul qila olmadik. Iltimos, O\'zbekiston raqamini yuboring.', CONTACT_KB);
+      return;
+    }
+    const fullName = reg?.full_name || user?.full_name || name;
+    await linkTelegramPhone(msg.from, phone, fullName);
+    await db.query('DELETE FROM bot_registrations WHERE telegram_id=$1', [msg.from.id]);
+    await upsertConversation('telegram', msg.chat.id, fullName, `Ro'yxatdan o'tdi: ${fullName}, ${phone}`, msg.message_id);
+    await sendTelegramMessage(msg.chat.id, 'Raqamingiz qabul qilindi ✅', { reply_markup: { remove_keyboard: true } });
+    await sendShopButton(msg.chat.id, 'Tayyor! Siz ro\'yxatdan o\'tdingiz.');
+    return;
+  }
+  if (reg?.step === 'phone') {
+    await sendTelegramMessage(msg.chat.id, 'Telefon raqamingizni pastdagi <b>"Raqamni yuborish"</b> tugmasi orqali yuboring.', CONTACT_KB);
+    return;
+  }
+  if (!user && !reg && msg.text) {
+    // Ro'yxatdan o'tmagan va /start bosmagan — ro'yxatdan o'tishni boshlaymiz
+    await db.query(`INSERT INTO bot_registrations (telegram_id, step) VALUES ($1,'name') ON CONFLICT (telegram_id) DO NOTHING`, [msg.from.id]);
+    await sendTelegramMessage(msg.chat.id, `Buyurtma berish uchun avval ro'yxatdan o'ting.\n\n<b>Ism va familiyangizni yozing.</b>`);
+    return;
+  }
+
   const text = msg.text || msg.caption;
   if (text) {
     const c = await db.one(`SELECT id FROM conversations WHERE channel='telegram' AND external_id=$1`, [String(msg.chat.id)]);
@@ -100,7 +166,7 @@ export async function setupTelegram() {
   }
   const webappUrl = await getSetting('telegram.webapp_url', '');
   if (webappUrl && webappUrl.startsWith('https://')) {
-    await tgApi('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Katalog', web_app: { url: webappUrl } } });
+    await tgApi('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Do\'kon', web_app: { url: webappUrl } } });
   } else {
     await tgApi('setChatMenuButton', { menu_button: { type: 'commands' } });
   }
@@ -121,7 +187,7 @@ export async function telegramStatus() {
     if (mode === 'polling' && !state.running) problems.push('Polling ishlamayapti — API serverni qayta ishga tushiring');
     if (mode === 'webhook' && !wh.url) problems.push('Webhook o\'rnatilmagan — "Ulash" tugmasini bosing');
     if (mode === 'webhook' && wh.last_error_message) problems.push(`Telegram webhook xatosi: ${wh.last_error_message}`);
-    if (!webappUrl) problems.push('WebApp manzili kiritilmagan — botda "Katalog" tugmasi chiqmaydi');
+    if (!webappUrl) problems.push('WebApp manzili kiritilmagan — botda "Do\'konni ochish" tugmasi chiqmaydi');
     if (state.lastError) problems.push(`Oxirgi xato: ${state.lastError}`);
     return {
       ok: problems.length === 0, mode, bot: { username: me.username, name: me.first_name },

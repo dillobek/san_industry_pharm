@@ -7,7 +7,7 @@ import { audit, normalizePhone } from '../lib/audit.js';
 import { MODULES, STAFF_ROLES } from '../lib/permissions.js';
 import { hashPassword, passwordProblem } from '../lib/crypto.js';
 import { requirePerm } from '../middleware/auth.js';
-import { allSettings, listSecretsMeta, SECRET_REGISTRY, setSecret, setSetting } from '../services/settings.js';
+import { allSettings, getSetting, listSecretsMeta, SECRET_REGISTRY, setSecret, setSetting } from '../services/settings.js';
 import { DEFAULT_SETTINGS } from '../db/seed.js';
 import { setupTelegram, telegramStatus } from '../services/telegramBot.js';
 
@@ -44,6 +44,9 @@ r.put('/settings/:key', requirePerm('settings', 'edit'), ah(async (req, res) => 
   const { value } = z.object({ value: z.any() }).parse(req.body);
   if (req.params.key === 'otp.provider' && !['eskiz', 'telegram'].includes(value)) throw badRequest('Provayder: eskiz yoki telegram');
   if (req.params.key === 'telegram.mode' && !['polling', 'webhook'].includes(value)) throw badRequest('Rejim: polling yoki webhook');
+  if (req.params.key === 'telegram.big_order_chat_id' && value && !/^(-?\d{5,20}|@[A-Za-z0-9_]{5,32})$/.test(String(value).trim())) {
+    throw badRequest('Guruh ID raqam bo\'lishi kerak, masalan -1001234567890 (guruhda /chatid yozib bilib olasiz)');
+  }
   if (['telegram.webapp_url', 'app.public_api_url'].includes(req.params.key) && value && !/^https:\/\/[^\s]+$/.test(value)) {
     throw badRequest('Manzil https:// bilan boshlanishi kerak');
   }
@@ -63,6 +66,18 @@ r.get('/telegram/status', requirePerm('settings', 'view'), ah(async (_req, res) 
 
 r.post('/telegram/setup', requirePerm('settings', 'edit'), ah(async (_req, res) => {
   res.json(await setupTelegram().catch((e) => ({ ok: false, error: e.message })));
+}));
+
+/** Katta buyurtmalar guruhiga sinov xabari */
+r.post('/telegram/test-group', requirePerm('settings', 'edit'), ah(async (_req, res) => {
+  const chatId = String(await getSetting('telegram.big_order_chat_id', '') || '').trim();
+  if (!chatId) throw badRequest('Avval guruh ID sini saqlang');
+  try {
+    await sendTelegramMessage(chatId, '✅ Sinov xabari: katta buyurtma so\'rovlari shu guruhga tushadi.');
+  } catch (e) {
+    throw badRequest(`Yuborilmadi: ${e.message}. Bot guruhga qo'shilganini tekshiring.`);
+  }
+  res.json({ ok: true });
 }));
 
 // ---------- Rollar ----------

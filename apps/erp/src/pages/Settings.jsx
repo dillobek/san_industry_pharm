@@ -31,6 +31,7 @@ function Secrets() {
         o'rnatilgan-o'rnatilmaganini va barmoq izini (fingerprint) ko'rasiz. O'zgartirish uchun yangi qiymatni kiriting.
       </Alert>
       <TelegramStatus />
+      <BigOrderGroup />
       {Object.entries(groups).map(([g, items]) => (
         <Card key={g} title={g}>
           <div className="col gap12">{items.map((s) => <SecretRow key={s.key} s={s} editable={can('settings', 'edit') && !s.system} onDone={list.reload} />)}</div>
@@ -63,6 +64,40 @@ function SecretRow({ s, editable, onDone }) {
         </div>
       )}
     </div>
+  );
+}
+
+function BigOrderGroup() {
+  const { can } = useAuth();
+  const list = useFetch(() => api.get('/admin/settings'));
+  const [val, setVal] = useState('');
+  const [run, busy] = useAction();
+  useEffect(() => {
+    const s = list.data?.items.find((i) => i.key === 'telegram.big_order_chat_id');
+    setVal(s?.value || '');
+  }, [list.data]);
+  const edit = can('settings', 'edit');
+  return (
+    <Card title="Katta buyurtmalar guruhi" actions={edit && val && (
+      <Button className="btn-sm" variant="ghost" disabled={busy} onClick={() => run(() => api.post('/admin/telegram/test-group'), 'Sinov xabari yuborildi')}>Sinov xabari</Button>)}>
+      <div className="col gap12">
+        <span className="small muted">
+          WebApp'dagi "Ko'proq buyurtma berish" formasi shu guruhga yuboriladi. Botni guruhga qo'shing, guruhda <b>/chatid</b> deb yozing
+          va bot ko'rsatgan raqamni shu yerga kiriting.
+        </span>
+        <div className="row gap8 wrap" style={{ alignItems: 'flex-end' }}>
+          <div style={{ flex: '1 1 320px' }}>
+            <Field label="Guruh ID (masalan -1001234567890)">
+              <Input disabled={!edit || list.loading} value={val} onChange={(e) => setVal(e.target.value.trim())} placeholder="-100..." />
+            </Field>
+          </div>
+          {edit && <Button className="btn-sm" disabled={busy} onClick={() => run(async () => {
+            await api.put('/admin/settings/telegram.big_order_chat_id', { value: val });
+            list.reload();
+          }, 'Saqlandi')}>Saqlash</Button>}
+        </div>
+      </div>
+    </Card>
   );
 }
 

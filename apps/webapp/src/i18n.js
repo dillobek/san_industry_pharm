@@ -7,7 +7,7 @@ import { createContext, createElement, useContext, useMemo, useState } from 'rea
 export const LANGS = [['uz', "O'zbekcha"], ['oz', 'Ўзбекча'], ['ru', 'Русский']];
 
 const uz = {
-  tab_products: 'Mahsulotlar', tab_cart: 'Savat', tab_profile: 'Profil', tab_agent: 'Agent', tab_admin: 'Admin',
+  tab_products: 'Mahsulotlar', tab_cart: 'Savat', tab_profile: 'Profil',
   all: 'Barchasi', f_sirop: 'Sirop', f_tomchi: 'Tomchi', f_sprey: 'Sprey', f_kapsula: 'Kapsula',
   search: 'Qidirish', add: "Qo'shish", out_of_stock: 'Tugagan', sum: "so'm", pcs: 'dona', blocks: 'blok',
   per_block: 'blokda {n} dona', loading: 'Yuklanmoqda…', nothing_found: 'Hech narsa topilmadi',
@@ -45,11 +45,26 @@ const uz = {
   login_title: 'Buyurtma berish uchun raqamingizni ulashing', login_hint: "Raqamingizni Telegram o'zi tasdiqlaydi — SMS kod kerak emas.",
   share_phone: 'Raqamni ulashish', checking: 'Tekshirilmoqda…', share_needed: 'Davom etish uchun raqamni ulashing',
   update_tg: 'Telegram ilovangizni yangilang', not_confirmed: "Raqam tasdiqlanmadi. Qaytadan urinib ko'ring.",
-  open_in_tg: 'Bu sahifa Telegram bot ichida ochiladi. Botga kirib "Katalog" tugmasini bosing.'
+  open_in_tg: 'Bu sahifa Telegram bot ichida ochiladi. Botga kirib "Katalog" tugmasini bosing.',
+
+  catalog: 'Katalog', catalog_sub: 'BFQ, vitaminlar va siroplar', your_cart: 'Savatingiz',
+  promo_title: "Ko'p miqdorda olmoqchimisiz?", promo_sub: "So'rov qoldiring — menejer maxsus narx taklif qiladi", promo_btn: "So'rov qoldirish",
+  tab_orders: 'Buyurtmalar', orders_active: 'Faol', orders_history: 'Tarix', orders_prev: 'Oldingi buyurtmalar',
+  active_empty: "Faol buyurtma yo'q", go_shopping: 'Xarid qilish', n_items: '{n} ta mahsulot', waiting: 'kutilmoqda',
+  os_accepted: 'Qabul qilindi', os_preparing: 'Tayyorlanmoqda', os_shipped: 'Chiqarib yuborildi', os_delivered: 'Yetkazildi', os_cancelled: 'Bekor qilindi',
+  big_order: "Ko'proq buyurtma berish", big_order_sub: "Katta hajm uchun so'rov qoldiring — menejer bog'lanadi",
+  big_intro: "Ma'lumotlaringizni qoldiring — menejer siz bilan bog'lanib, maxsus narx taklif qiladi.",
+  name: 'Ism', big_region: 'Viloyat', region_ph: 'Tanlang', big_amount: 'Qancha summalik tovar olmoqchisiz?', mln: 'mln',
+  big_privacy: "Ma'lumotlaringiz faqat sotuv bo'limiga yuboriladi.", big_need: 'Ism, telefon, viloyat va summani kiriting',
+  big_min: "Summa kamida 100 000 so'm bo'lsin", big_sent: "So'rovingiz yuborildi", amount: 'Summa',
+  big_sent_hint: "Menejerimiz tez orada siz bilan bog'lanib, maxsus narx taklif qiladi.", back_catalog: 'Katalogga qaytish',
+  welcome_title: "Sog'liq uchun mahsulotlar — bir necha bosishda", welcome_sub: "San Industry Pharm rasmiy Telegram do'koni",
+  step1: "Raqamingizni ulashing — Telegram tasdiqlaydi", step2: 'Katalogdan kerakli mahsulotni tanlang', step3: "Click, Payme yoki naqd to'lang",
+  settings: 'Sozlamalar'
 };
 
 const ru = {
-  tab_products: 'Товары', tab_cart: 'Корзина', tab_profile: 'Профиль', tab_agent: 'Агент', tab_admin: 'Админ',
+  tab_products: 'Товары', tab_cart: 'Корзина', tab_profile: 'Профиль',
   all: 'Все', f_sirop: 'Сиропы', f_tomchi: 'Капли', f_sprey: 'Спреи', f_kapsula: 'Капсулы',
   search: 'Поиск', add: 'Добавить', out_of_stock: 'Нет в наличии', sum: 'сум', pcs: 'шт', blocks: 'блок',
   per_block: 'в блоке {n} шт', loading: 'Загрузка…', nothing_found: 'Ничего не найдено',
@@ -87,7 +102,22 @@ const ru = {
   login_title: 'Поделитесь номером, чтобы оформлять заказы', login_hint: 'Номер подтверждает сам Telegram — SMS-код не нужен.',
   share_phone: 'Поделиться номером', checking: 'Проверяем…', share_needed: 'Чтобы продолжить, поделитесь номером',
   update_tg: 'Обновите приложение Telegram', not_confirmed: 'Номер не подтверждён. Попробуйте ещё раз.',
-  open_in_tg: 'Эта страница открывается внутри Telegram-бота. Откройте бота и нажмите «Каталог».'
+  open_in_tg: 'Эта страница открывается внутри Telegram-бота. Откройте бота и нажмите «Каталог».',
+
+  catalog: 'Каталог', catalog_sub: 'БАДы, витамины и сиропы', your_cart: 'Ваша корзина',
+  promo_title: 'Нужен большой объём?', promo_sub: 'Оставьте заявку — менеджер предложит специальную цену', promo_btn: 'Оставить заявку',
+  tab_orders: 'Заказы', orders_active: 'Активные', orders_history: 'История', orders_prev: 'Предыдущие заказы',
+  active_empty: 'Нет активных заказов', go_shopping: 'К покупкам', n_items: 'товаров: {n}', waiting: 'ожидается',
+  os_accepted: 'Принят', os_preparing: 'Готовится', os_shipped: 'Отправлен', os_delivered: 'Доставлен', os_cancelled: 'Отменён',
+  big_order: 'Заказать больше', big_order_sub: 'Оставьте заявку на крупный объём — менеджер свяжется',
+  big_intro: 'Оставьте контакты — менеджер свяжется и предложит специальную цену.',
+  name: 'Имя', big_region: 'Область', region_ph: 'Выберите', big_amount: 'На какую сумму хотите закупить?', mln: 'млн',
+  big_privacy: 'Данные получит только отдел продаж.', big_need: 'Укажите имя, телефон, область и сумму',
+  big_min: 'Сумма — не меньше 100 000 сум', big_sent: 'Заявка отправлена', amount: 'Сумма',
+  big_sent_hint: 'Менеджер скоро свяжется с вами и предложит специальную цену.', back_catalog: 'Вернуться в каталог',
+  welcome_title: 'Товары для здоровья — в пару касаний', welcome_sub: 'Официальный Telegram-магазин San Industry Pharm',
+  step1: 'Поделитесь номером — Telegram подтвердит', step2: 'Выберите нужные товары в каталоге', step3: 'Оплатите через Click, Payme или наличными',
+  settings: 'Настройки'
 };
 
 /** O'zbek lotin → kirill */

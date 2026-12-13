@@ -78,6 +78,8 @@ shopRouter.get('/orders', ah(async (req, res) => {
     `SELECT o.id, o.number, o.status, o.payment_status, o.payment_method, o.total, o.mode, o.created_at,
        (SELECT json_agg(json_build_object('name',p.name,'units',oi.units,'blocks',oi.blocks,'line_total',oi.line_total))
         FROM order_items oi JOIN products p ON p.id=oi.product_id WHERE oi.order_id=o.id) AS items
+       ,(SELECT json_agg(json_build_object('status',e.status,'at',e.created_at) ORDER BY e.created_at)
+        FROM order_events e WHERE e.order_id=o.id) AS events
      FROM orders o LEFT JOIN pharmacies ph ON ph.id=o.pharmacy_id
      WHERE o.customer_id=$1 OR ph.user_id=$1 ORDER BY o.id DESC LIMIT 100`, [req.user.id]) });
 }));

@@ -5,10 +5,14 @@ import { db } from '../db/pool.js';
  * (WebApp requestContact imzosi yoki botga yuborilgan o'z kontakti). SMS ishlatilmaydi.
  * Raqam bazada bo'lmasa — yangi mijoz yaratiladi. Natija: foydalanuvchi id.
  */
-export async function linkTelegramPhone(tgUser, phone) {
+export async function linkTelegramPhone(tgUser, phone, fullName = null) {
   let u = await db.one('SELECT id FROM users WHERE phone=$1', [phone]);
+  if (fullName && u) {
+    // Botda yozilgan ism faqat bo'sh bo'lsa qo'yiladi — xodimlar ismi ustidan yozilmaydi
+    await db.query(`UPDATE users SET full_name=$2 WHERE id=$1 AND COALESCE(full_name,'')=''`, [u.id, fullName]);
+  }
   if (!u) {
-    const name = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') || null;
+    const name = fullName || [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') || null;
     u = await db.one(`INSERT INTO users (phone, full_name, role_id, telegram_id) SELECT $1,$2,id,$3 FROM roles WHERE code='customer' RETURNING id`,
       [phone, name, tgUser.id]);
   } else {
